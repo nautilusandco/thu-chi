@@ -24,4 +24,5 @@ export interface AppConfig {
   moneySources: MoneySource[];
   persons: Person[];
   settings: Record<string, unknown>;
+  users: { id: string; name: string; role: Role }[];
 }

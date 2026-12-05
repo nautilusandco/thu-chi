@@ -144,12 +144,14 @@ export function Table<T>({
   rowKey,
   empty = "Chưa có dữ liệu.",
   rowClassName,
+  onRowClick,
 }: {
   columns: Column<T>[];
   rows: T[];
   rowKey: (row: T) => string;
   empty?: string;
   rowClassName?: (row: T) => string | undefined;
+  onRowClick?: (row: T) => void;
 }) {
   return (
     <div className="overflow-x-auto">
@@ -178,7 +180,11 @@ export function Table<T>({
             </tr>
           ) : (
             rows.map((r) => (
-              <tr key={rowKey(r)} className={cx("border-b border-fog align-top", rowClassName?.(r))}>
+              <tr
+                key={rowKey(r)}
+                onClick={onRowClick ? () => onRowClick(r) : undefined}
+                className={cx("border-b border-fog align-top", onRowClick && "cursor-pointer", rowClassName?.(r))}
+              >
                 {columns.map((c) => (
                   <td
                     key={c.key}

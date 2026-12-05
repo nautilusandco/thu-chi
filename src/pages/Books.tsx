@@ -1,5 +1,6 @@
 import { formatVnd } from "../../shared/format.ts";
 import { MONEY_SOURCE_KIND_LABEL } from "../../shared/labels.ts";
+import { useCan } from "../lib/session.tsx";
 import type { AppConfig, MoneySource } from "../lib/types.ts";
 import { useApi } from "../lib/useApi.ts";
 import { Card, ErrorText, Loading, PageHeader, SectionTitle, Tag } from "../ui/index.tsx";
@@ -28,6 +29,7 @@ function SourceCard({ m, elevated }: { m: MoneySource; elevated?: boolean }) {
 
 export function Books() {
   const { data, loading, error } = useApi<AppConfig>("/config");
+  const seesPersonal = useCan("view_off_book");
   if (loading) return <Loading />;
   if (error) return <ErrorText message={error} />;
   const company = data!.moneySources.filter((m) => m.owner === "company");
@@ -47,7 +49,7 @@ export function Books() {
           ))}
         </div>
       </section>
-      {personal.length > 0 && (
+      {seesPersonal && personal.length > 0 && (
         <section className="-mx-6 mt-16 bg-limestone px-6 py-12 sm:rounded-lg">
           <SectionTitle hint="Chỉ người sáng lập thấy">Tiền cá nhân (sổ quản trị)</SectionTitle>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

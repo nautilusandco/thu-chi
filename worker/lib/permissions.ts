@@ -87,8 +87,17 @@ function branchFilter(ids: string[]): SQL {
   return ids.length ? inArray(expense.branchId, ids) : eq(expense.id, "__none__");
 }
 
-/** Nguồn tiền: người không xem được ngoài sổ chỉ thấy nguồn của công ty. */
-export function moneySourceScope(user: CurrentUser): SQL | undefined {
+/**
+ * Nguồn tiền dùng để chọn và tham chiếu trong khoản chi: mọi nguồn chưa xóa.
+ * Kế toán cần chọn được "TK cá nhân – X" khi nhập khoản người sáng lập trả hộ (ghi sổ, TK Có 3388).
+ * Số dư, số tài khoản và sổ chi tiết của nguồn cá nhân vẫn ẩn (xem moneySourceLedgerScope, redactMoneySource).
+ */
+export function moneySourceRefScope(_user: CurrentUser): SQL | undefined {
+  return isNull(moneySource.deletedAt);
+}
+
+/** Sổ và số dư của nguồn tiền: người không xem được ngoài sổ chỉ thấy nguồn của công ty. */
+export function moneySourceLedgerScope(user: CurrentUser): SQL | undefined {
   return all(
     isNull(moneySource.deletedAt),
     can(user, "view_off_book") ? undefined : eq(moneySource.owner, "company"),
@@ -100,4 +109,13 @@ export function documentScope(user: CurrentUser): SQL | undefined {
     isNull(document.deletedAt),
     can(user, "view_off_book") ? undefined : eq(document.visibility, "company"),
   );
+}
+
+/** Ẩn thông tin nhạy cảm của nguồn tiền cá nhân với người không được xem sổ quản trị. */
+export function redactMoneySource<T extends { owner: string; openingBalance: number; balanceLimit: number | null; bankAccountNo: string | null; note: string | null }>(
+  user: CurrentUser,
+  m: T,
+): T {
+  if (can(user, "view_off_book") || m.owner !== "personal") return m;
+  return { ...m, openingBalance: 0, balanceLimit: null, bankAccountNo: null, note: null };
 }

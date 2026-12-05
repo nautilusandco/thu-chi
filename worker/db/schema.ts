@@ -388,7 +388,7 @@ export const auditLog = sqliteTable(
     id: id(),
     entity: text("entity").notNull(),
     entityId: text("entity_id").notNull(),
-    action: text("action", { enum: ["create", "update", "delete", "restore", "unlock"] }).notNull(),
+    action: text("action", { enum: ["create", "update", "delete", "restore", "unlock", "submit", "approve", "request_info", "reopen"] }).notNull(),
     before: text("before", { mode: "json" }),
     after: text("after", { mode: "json" }),
     userId: text("user_id"),

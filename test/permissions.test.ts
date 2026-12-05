@@ -57,13 +57,13 @@ describe("chi ngoài sổ không lộ ra", () => {
   it("sáng lập thấy cả khoản ngoài sổ, không thấy khoản đã xóa", async () => {
     const ids = (await listExpenses(db, founder)).map((e) => e.id).sort();
     expect(ids).toEqual(["e_general", "e_off", "e_on"]);
-    expect(await expenseTotals(db, founder)).toEqual({ count: 3, gross: 3_800_000 });
+    expect(await expenseTotals(db, founder)).toMatchObject({ count: 3, gross: 3_800_000, offBook: 2_500_000 });
   });
 
   it("kế toán không thấy khoản ngoài sổ, kể cả trong tổng số", async () => {
     const ids = (await listExpenses(db, accountant)).map((e) => e.id).sort();
     expect(ids).toEqual(["e_general", "e_on"]);
-    expect(await expenseTotals(db, accountant)).toEqual({ count: 2, gross: 1_300_000 });
+    expect(await expenseTotals(db, accountant)).toMatchObject({ count: 2, gross: 1_300_000, offBook: 0 });
   });
 
   it("quản lý quán chỉ thấy khoản ghi sổ của quán mình; chưa gán quán thì không thấy gì", async () => {
@@ -72,12 +72,14 @@ describe("chi ngoài sổ không lộ ra", () => {
     expect(await listExpenses(db, { ...mgr, branchIds: [] })).toEqual([]);
   });
 
-  it("kế toán chỉ thấy nguồn tiền của công ty", async () => {
-    const cfgF = await loadConfig(db, founder);
-    const cfgA = await loadConfig(db, accountant);
-    expect(cfgF.moneySources.some((m) => m.owner === "personal")).toBe(true);
-    expect(cfgA.moneySources.length).toBeGreaterThan(0);
-    expect(cfgA.moneySources.every((m) => m.owner === "company")).toBe(true);
+  it("kế toán thấy tên nguồn tiền cá nhân để chọn, nhưng không thấy số dư, số tài khoản", async () => {
+    const { moneySource } = await import("../worker/db/schema.ts");
+    const { eq } = await import("drizzle-orm");
+    await db.update(moneySource).set({ openingBalance: 7_000_000, bankAccountNo: "0123" }).where(eq(moneySource.id, "ms_toan_bank"));
+    const f = (await loadConfig(db, founder)).moneySources.find((m) => m.id === "ms_toan_bank")!;
+    const a = (await loadConfig(db, accountant)).moneySources.find((m) => m.id === "ms_toan_bank")!;
+    expect([f.openingBalance, f.bankAccountNo]).toEqual([7_000_000, "0123"]);
+    expect([a.name, a.openingBalance, a.bankAccountNo]).toEqual(["TK cá nhân – Nguyễn Hữu Toàn", 0, null]);
   });
 });
 

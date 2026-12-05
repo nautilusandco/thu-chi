@@ -1,3 +1,4 @@
+import "./lib/zod-locale.ts";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { and, asc, eq, isNull } from "drizzle-orm";
@@ -6,8 +7,33 @@ import { appUser } from "./db/schema.ts";
 import type { Env } from "./env.ts";
 import { DEV_COOKIE, isDev, loadUser, resolveEmail } from "./lib/auth.ts";
 import { capabilitiesOf, ForbiddenError, type CurrentUser } from "./lib/permissions.ts";
+import { AppError } from "./lib/errors.ts";
 import { loadConfig } from "./repo/config.ts";
-import { expenseTotals, listExpenses } from "./repo/expenses.ts";
+import {
+  DOC_TYPES,
+  deleteDocument,
+  documentFile,
+  findDuplicateInvoices,
+  getVisibleDocument,
+  linkDocument,
+  listInbox,
+  unlinkDocument,
+  uploadDocument,
+  type DocType,
+} from "./repo/documents.ts";
+import {
+  addComment,
+  deleteExpense,
+  expenseAction,
+  expenseTotals,
+  getExpenseDetail,
+  invoiceMatches,
+  listExpenses,
+  listQuerySchema,
+  saveExpense,
+} from "./repo/expenses.ts";
+import { searchSuppliers } from "./repo/suppliers.ts";
+import type { ParsedInvoice } from "./lib/einvoice.ts";
 
 type Vars = { db: AppDb; user: CurrentUser };
 type AppEnv = { Bindings: Env; Variables: Vars };
@@ -18,6 +44,10 @@ export function createApp(getDbFn: (env: Env) => AppDb = (env) => getDb(env.DB))
 
   app.onError((err, c) => {
     if (err instanceof ForbiddenError) return c.json({ error: err.message }, 403);
+    if (err instanceof AppError) {
+      const extra = err.details && typeof err.details === "object" ? err.details : {};
+      return c.json({ error: err.message, ...extra }, err.status);
+    }
     if (err instanceof HTTPException) return c.json({ error: err.message }, err.status);
     console.error(err);
     return c.json({ error: "Lỗi hệ thống. Vui lòng thử lại." }, 500);
@@ -81,11 +111,76 @@ export function createApp(getDbFn: (env: Env) => AppDb = (env) => getDb(env.DB))
 
   authed.get("/config", async (c) => c.json(await loadConfig(c.get("db"), c.get("user"))));
 
+  // ---- Khoản chi (M1) -----------------------------------------------------------------
   authed.get("/expenses", async (c) => {
     const db = c.get("db");
     const user = c.get("user");
-    const [items, totals] = await Promise.all([listExpenses(db, user), expenseTotals(db, user)]);
+    const parsed = listQuerySchema.safeParse(c.req.query());
+    if (!parsed.success) return c.json({ error: "Bộ lọc không hợp lệ." }, 400);
+    const [items, totals] = await Promise.all([listExpenses(db, user, parsed.data), expenseTotals(db, user, parsed.data)]);
     return c.json({ items, totals });
+  });
+  authed.post("/expenses", async (c) =>
+    c.json(await saveExpense(c.get("db"), c.get("user"), await c.req.json().catch(() => null)), 201),
+  );
+  authed.get("/expenses/:id", async (c) => c.json(await getExpenseDetail(c.get("db"), c.get("user"), c.req.param("id"))));
+  authed.put("/expenses/:id", async (c) =>
+    c.json(await saveExpense(c.get("db"), c.get("user"), await c.req.json().catch(() => null), c.req.param("id"))),
+  );
+  authed.delete("/expenses/:id", async (c) => {
+    await deleteExpense(c.get("db"), c.get("user"), c.req.param("id"));
+    return c.json({ ok: true });
+  });
+  authed.post("/expenses/:id/actions", async (c) =>
+    c.json(await expenseAction(c.get("db"), c.get("user"), c.req.param("id"), await c.req.json().catch(() => null))),
+  );
+  authed.post("/expenses/:id/comments", async (c) => {
+    const body = (await c.req.json().catch(() => ({}))) as { body?: unknown };
+    return c.json(await addComment(c.get("db"), c.get("user"), c.req.param("id"), String(body.body ?? "")), 201);
+  });
+  authed.get("/suppliers", async (c) => c.json(await searchSuppliers(c.get("db"), c.req.query("q") ?? "")));
+
+  // ---- Chứng từ (M10) ------------------------------------------------------------------
+  authed.get("/documents/inbox", async (c) => c.json(await listInbox(c.get("db"), c.get("user"))));
+  authed.post("/documents", async (c) => {
+    const form = await c.req.parseBody();
+    const file = form.file;
+    if (!(file instanceof File)) return c.json({ error: "Chưa chọn file." }, 400);
+    const docType = String(form.docType ?? "other") as DocType;
+    if (!DOC_TYPES.includes(docType)) return c.json({ error: "Loại chứng từ không hợp lệ." }, 400);
+    const result = await uploadDocument(c.get("db"), c.env.FILES, c.get("user"), file, {
+      docType,
+      expenseId: form.expenseId ? String(form.expenseId) : null,
+      founderOnly: form.founderOnly === "true",
+    });
+    return c.json(result, 201);
+  });
+  authed.get("/documents/:id", async (c) => {
+    const db = c.get("db");
+    const user = c.get("user");
+    const doc = await getVisibleDocument(db, user, c.req.param("id"));
+    const [duplicates, matches] = await Promise.all([
+      findDuplicateInvoices(db, user, doc),
+      doc.parsed ? invoiceMatches(db, user, doc.parsed as ParsedInvoice) : Promise.resolve([]),
+    ]);
+    return c.json({ document: doc, duplicates, matches });
+  });
+  authed.get("/documents/:id/file", async (c) =>
+    documentFile(c.get("db"), c.env.FILES, c.get("user"), c.req.param("id"), c.req.query("download") === "1"),
+  );
+  authed.post("/documents/:id/links", async (c) => {
+    const body = (await c.req.json().catch(() => ({}))) as { expenseId?: unknown };
+    if (typeof body.expenseId !== "string") return c.json({ error: "Thiếu khoản chi." }, 400);
+    await linkDocument(c.get("db"), c.get("user"), c.req.param("id"), body.expenseId);
+    return c.json({ ok: true });
+  });
+  authed.delete("/documents/:id/links/:expenseId", async (c) => {
+    await unlinkDocument(c.get("db"), c.get("user"), c.req.param("id"), c.req.param("expenseId"));
+    return c.json({ ok: true });
+  });
+  authed.delete("/documents/:id", async (c) => {
+    await deleteDocument(c.get("db"), c.get("user"), c.req.param("id"));
+    return c.json({ ok: true });
   });
 
   app.route("/", authed);
