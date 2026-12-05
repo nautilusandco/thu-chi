@@ -167,3 +167,12 @@ export const devUsers = [
   { id: "u_thanh", email: "thanh@dev.local", name: "Nguyễn Tuấn Thanh", role: "founder" as const, personId: "p_thanh" },
   { id: "u_ketoan", email: "ketoan@dev.local", name: "Kế toán", role: "accountant" as const, personId: null },
 ];
+
+/**
+ * Người dùng thật (bản trên Cloudflare). Email phải trùng email đăng nhập qua Cloudflare Access.
+ * Kế toán thêm sau. Seed dùng INSERT OR IGNORE: sửa tên/vai trò ở đây không ghi đè người đã có.
+ */
+export const prodUsers = [
+  { id: "u_toan", email: "rei@nautilusco.net", name: "Nguyễn Hữu Toàn", role: "founder" as const, personId: "p_toan" },
+  { id: "u_thanh", email: "lucas@nautilusco.net", name: "Nguyễn Tuấn Thanh", role: "founder" as const, personId: "p_thanh" },
+];

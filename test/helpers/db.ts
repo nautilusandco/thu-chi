@@ -18,7 +18,7 @@ export function createTestDb(): { db: AppDb; raw: DatabaseSync } {
       if (stmt.trim()) raw.exec(stmt);
     }
   }
-  for (const stmt of buildSeedStatements({ devUsers: true })) raw.exec(stmt);
+  for (const stmt of buildSeedStatements({ users: "dev" })) raw.exec(stmt);
 
   const db = drizzle(
     async (sql, params, method) => {

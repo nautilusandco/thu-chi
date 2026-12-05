@@ -7,6 +7,7 @@ import {
   branches,
   categories,
   devUsers,
+  prodUsers,
   flowTypes,
   moneySources,
   persons,
@@ -32,7 +33,8 @@ function insert(table: string, row: Record<string, Value>): string {
     .join(", ")});`;
 }
 
-export function buildSeedStatements(opts: { devUsers: boolean }): string[] {
+/** users: "dev" = người dùng giả (máy, test); "prod" = người dùng thật; "none" = không thêm. */
+export function buildSeedStatements(opts: { users: "dev" | "prod" | "none" }): string[] {
   const out: string[] = [];
   accounts.forEach((a, i) =>
     out.push(insert("account", { code: a.code, name: a.name, side: a.side, sort_order: i, created_by: "seed" })),
@@ -94,19 +96,18 @@ export function buildSeedStatements(opts: { devUsers: boolean }): string[] {
   for (const [key, value] of Object.entries(settings)) {
     out.push(insert("setting", { key, value: JSON.stringify(value), updated_by: "seed" }));
   }
-  if (opts.devUsers) {
-    devUsers.forEach((u) =>
-      out.push(
-        insert("app_user", {
-          id: u.id,
-          email: u.email,
-          name: u.name,
-          role: u.role,
-          person_id: u.personId,
-          created_by: "seed",
-        }),
-      ),
-    );
-  }
+  const users = opts.users === "dev" ? devUsers : opts.users === "prod" ? prodUsers : [];
+  users.forEach((u) =>
+    out.push(
+      insert("app_user", {
+        id: u.id,
+        email: u.email,
+        name: u.name,
+        role: u.role,
+        person_id: u.personId,
+        created_by: "seed",
+      }),
+    ),
+  );
   return out;
 }

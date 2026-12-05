@@ -5,6 +5,10 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-25",
   "compatibility_flags": ["nodejs_compat"],
+  // Chỉ một cửa vào: tên miền riêng, đứng sau Cloudflare Access. Tắt *.workers.dev và preview URL.
+  "routes": [{ "pattern": "accountant.nautilusco.net", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
   "assets": {
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
@@ -13,8 +17,8 @@
     {
       "binding": "DB",
       "database_name": "thu-chi-fnb",
-      // Thay bằng ID thật khi tạo database trên Cloudflare (bước 1e).
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // D1 thật trên Cloudflare (APAC). Khi chạy trên máy, wrangler dùng bản giả lập trong .wrangler/
+      "database_id": "0edda95e-6fdd-48c2-b53f-e380dbab917c",
       "migrations_dir": "migrations"
     }
   ],
@@ -22,7 +26,7 @@
   "vars": {
     // Mặc định production (bắt buộc Cloudflare Access). Trên máy, .dev.vars đặt APP_ENV=development.
     "APP_ENV": "production",
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": ""
+    "ACCESS_TEAM_DOMAIN": "nautilusco.cloudflareaccess.com",
+    "ACCESS_AUD": "aa5e16f2e4ec6b9f6d23e1afde0c1b882132518b715bf4d79cc9b07645b07100"
   }
 }
