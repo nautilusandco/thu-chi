@@ -1,0 +1,43 @@
+{
+  "name": "thu-chi-fnb",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node node_modules/vite/bin/vite.js",
+    "build": "node node_modules/vite/bin/vite.js build",
+    "preview": "node node_modules/vite/bin/vite.js preview",
+    "typecheck": "node node_modules/typescript/bin/tsc --noEmit -p tsconfig.app.json && node node_modules/typescript/bin/tsc --noEmit -p tsconfig.worker.json",
+    "test": "node node_modules/vitest/vitest.mjs run",
+    "db:generate": "node node_modules/drizzle-kit/bin.cjs generate",
+    "db:migrate:local": "node node_modules/wrangler/bin/wrangler.js d1 migrations apply DB --local",
+    "db:seed:local": "node scripts/gen-seed.mjs && node node_modules/wrangler/bin/wrangler.js d1 execute DB --local --file=.wrangler/seed.sql",
+    "db:reset:local": "node scripts/reset-local-db.mjs && npm run db:migrate:local && npm run db:seed:local",
+    "wrangler": "node node_modules/wrangler/bin/wrangler.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^4.13.23",
+    "jose": "^6.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.72.1",
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "drizzle-kit": "^0.31.11",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.171.0"
+  }
+}

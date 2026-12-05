@@ -1,0 +1,28 @@
+{
+  // Cấu hình Cloudflare Workers. Khi phát triển, D1 và R2 chạy giả lập trên máy (.wrangler/).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "thu-chi-fnb",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-25",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "thu-chi-fnb",
+      // Thay bằng ID thật khi tạo database trên Cloudflare (bước 1e).
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "thu-chi-fnb-files" }],
+  "vars": {
+    // Mặc định production (bắt buộc Cloudflare Access). Trên máy, .dev.vars đặt APP_ENV=development.
+    "APP_ENV": "production",
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": ""
+  }
+}

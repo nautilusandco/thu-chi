@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+/* Design: Chronicle (docs/DESIGN.md). Đơn sắc, chữ là trọng tâm, viền mảnh 1px.
+   Diatype là font thương mại, dùng Inter (có đủ dấu tiếng Việt) thay thế. */
+@theme {
+  --color-*: initial;
+  --color-pitch-black: #050505;
+  --color-midnight: #000000;
+  --color-charcoal: #151515;
+  --color-obsidian: #292929;
+  --color-graphite: #6b6b6b;
+  --color-pewter: #7e7e7e;
+  --color-ash: #929292;
+  --color-silver: #b3b3b3;
+  --color-fog: #e2e2e2;
+  --color-limestone: #f3f3f3;
+  --color-cloud: #ffffff;
+  --color-transparent: transparent;
+
+  --font-sans: "Inter Variable", "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
+
+  --text-caption: 12px;
+  --text-caption--line-height: 1.4;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 1.4;
+  --text-body: 16px;
+  --text-body--line-height: 1.4;
+  --text-subheading: 20px;
+  --text-subheading--line-height: 1.2;
+  --text-subheading--letter-spacing: -0.4px;
+  --text-heading-sm: 32px;
+  --text-heading-sm--line-height: 1.1;
+  --text-heading-sm--letter-spacing: -0.74px;
+  --text-heading: 48px;
+  --text-heading--line-height: 1.05;
+  --text-heading--letter-spacing: -1.44px;
+
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --shadow-lg: rgba(5, 5, 5, 0.08) 0px 2px 24px 0px;
+  --ease-chronicle: cubic-bezier(0.41, 0.66, 0.36, 0.86);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-pitch-black);
+    background: var(--color-cloud);
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    font-size: var(--text-body-sm);
+    line-height: 1.4;
+  }
+  :focus-visible {
+    outline: 1px solid var(--color-pitch-black);
+    outline-offset: 2px;
+  }
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thanh tab cuộn ngang không hiện thanh cuộn */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

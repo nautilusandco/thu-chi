@@ -1,0 +1,2 @@
+# Sao chép thành .dev.vars khi phát triển trên máy.
+APP_ENV=development
