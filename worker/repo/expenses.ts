@@ -26,6 +26,7 @@ import { AppError, badRequest, conflict, invalidInput, notFound } from "../lib/e
 import { can, ForbiddenError, moneySourceRefScope, requireCap, type CurrentUser } from "../lib/permissions.ts";
 import { loadSettings } from "../lib/settings.ts";
 import { documentsForOwner, linkDocument, recomputeDocumentState } from "./documents.ts";
+import { syncExpenseEntry } from "./ledger.ts";
 
 export type Expense = typeof expense.$inferSelect;
 
@@ -398,6 +399,7 @@ export async function saveExpense(db: AppDb, user: CurrentUser, raw: unknown, id
 
   const [after] = await db.select().from(expense).where(eq(expense.id, expenseId));
   await writeAudit(db, user, "expense", expenseId, existing ? "update" : "create", existing, after);
+  await syncExpenseEntry(db, user, expenseId);
   return { id: expenseId, issues: calc.issues };
 }
 
@@ -420,6 +422,7 @@ export async function deleteExpense(db: AppDb, user: CurrentUser, id: string) {
     await recomputeDocumentState(db, l.documentId);
   }
   await writeAudit(db, user, "expense", id, "delete", e, null);
+  await syncExpenseEntry(db, user, id);
 }
 
 // ------------------------------------------------------------------ Trạng thái hồ sơ, bình luận
@@ -462,6 +465,7 @@ export async function expenseAction(db: AppDb, user: CurrentUser, id: string, ra
     .where(eq(expense.id, id));
   if (reason) await addComment(db, user, id, `${action === "request_info" ? "Cần bổ sung: " : ""}${reason}`);
   await writeAudit(db, user, "expense", id, action, { submissionStatus: from }, { submissionStatus: to });
+  await syncExpenseEntry(db, user, id);
   return { submissionStatus: to };
 }
 

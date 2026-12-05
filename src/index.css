@@ -16,6 +16,8 @@
   --color-limestone: #f3f3f3;
   --color-cloud: #ffffff;
   --color-transparent: transparent;
+  /* Màu duy nhất ngoài thang xám: chỉ dùng cho số dư âm. */
+  --color-negative: #b3261e;
 
   --font-sans: "Inter Variable", "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
 

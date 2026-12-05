@@ -190,7 +190,7 @@ export function Table<T>({
                     key={c.key}
                     className={cx(
                       "px-3 py-3 first:pl-0 last:pr-0",
-                      c.align === "right" && "num text-right",
+                      c.align === "right" && "num whitespace-nowrap text-right",
                       c.className,
                     )}
                   >

@@ -3,6 +3,7 @@ import { Layout } from "./Layout.tsx";
 import { ConfigProvider } from "./lib/config.tsx";
 import { useSession } from "./lib/session.tsx";
 import { Books } from "./pages/Books.tsx";
+import { Ledger } from "./pages/Ledger.tsx";
 import { DevLogin, SignedOut } from "./pages/DevLogin.tsx";
 import { Documents } from "./pages/Documents.tsx";
 import { ExpenseDetail } from "./pages/ExpenseDetail.tsx";
@@ -38,6 +39,7 @@ export function App() {
             <Route path="chi-tieu/:id/sua" element={<ExpenseForm key="edit" />} />
             <Route path="chung-tu" element={<Documents />} />
             <Route path="so-tien" element={<Books />} />
+            <Route path="so-tien/:id" element={<Ledger />} />
             <Route path="cau-hinh" element={<Settings />} />
           </Route>
           <Route path="*" element={<Placeholder title="Không tìm thấy trang" step="Lỗi" description="" />} />

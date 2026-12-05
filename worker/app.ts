@@ -32,6 +32,7 @@ import {
   listQuerySchema,
   saveExpense,
 } from "./repo/expenses.ts";
+import { createTransfer, getLedger, ledgerQuerySchema, listLedgers, removeEntry, saveManualEntry } from "./repo/ledger.ts";
 import { searchSuppliers } from "./repo/suppliers.ts";
 import type { ParsedInvoice } from "./lib/einvoice.ts";
 
@@ -182,6 +183,25 @@ export function createApp(getDbFn: (env: Env) => AppDb = (env) => getDb(env.DB))
     await deleteDocument(c.get("db"), c.get("user"), c.req.param("id"));
     return c.json({ ok: true });
   });
+
+  // ---- Sổ tiền (M2, M3), chuyển tiền (M14) ------------------------------------------------
+  authed.get("/ledgers", async (c) => c.json(await listLedgers(c.get("db"), c.get("user"))));
+  authed.get("/ledgers/:sourceId", async (c) => {
+    const parsed = ledgerQuerySchema.safeParse(c.req.query());
+    if (!parsed.success) return c.json({ error: "Kỳ xem không hợp lệ." }, 400);
+    return c.json(await getLedger(c.get("db"), c.get("user"), c.req.param("sourceId"), parsed.data));
+  });
+  authed.post("/ledgers/:sourceId/entries", async (c) =>
+    c.json(await saveManualEntry(c.get("db"), c.get("user"), c.req.param("sourceId"), await c.req.json()), 201),
+  );
+  authed.put("/ledgers/:sourceId/entries/:id", async (c) =>
+    c.json(await saveManualEntry(c.get("db"), c.get("user"), c.req.param("sourceId"), await c.req.json(), c.req.param("id"))),
+  );
+  authed.delete("/ledgers/:sourceId/entries/:id", async (c) => {
+    await removeEntry(c.get("db"), c.get("user"), c.req.param("sourceId"), c.req.param("id"));
+    return c.json({ ok: true });
+  });
+  authed.post("/transfers", async (c) => c.json(await createTransfer(c.get("db"), c.get("user"), await c.req.json()), 201));
 
   app.route("/", authed);
   return app;

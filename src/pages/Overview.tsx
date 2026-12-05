@@ -51,9 +51,9 @@ export function Overview() {
         <SectionTitle hint={`Xin chào, ${me.user.name}`}>Sắp có</SectionTitle>
         <ul className="grid gap-px overflow-hidden rounded-lg border border-fog bg-fog md:grid-cols-3">
           {[
-            ["Bước 1b", "Nhập khoản chi trên điện thoại, chụp và nộp chứng từ, tự tính VAT và tài khoản."],
-            ["Bước 1c", "Sổ cho từng nguồn tiền, số dư chạy, tự sinh phiếu chi, chuyển tiền giữa các nguồn."],
             ["Bước 1d", "Tổng quan theo danh mục và quán, tiền mỗi người sáng lập đã bỏ ra, chứng từ còn thiếu."],
+            ["Bước 1e", "Chuyển dữ liệu từ các file Excel cũ, sao lưu định kỳ."],
+            ["Giai đoạn 2", "Tự lấy hóa đơn từ invoice@nautilusco.net, doanh thu ngày, két quán, tạm ứng, in phiếu chi."],
           ].map(([step, text]) => (
             <li key={step} className="bg-cloud p-6">
               <span className="text-caption text-graphite">{step}</span>
