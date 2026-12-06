@@ -1,6 +1,6 @@
 # Thu Chi F&B
 
-Web app quản lý thu chi và hạch toán cho chuỗi F&B. Mô tả chức năng: [note.md](note.md). Design: [docs/DESIGN.md](docs/DESIGN.md).
+Web app quản lý thu chi và hạch toán cho chuỗi F&B. Mô tả chức năng: [note.md](note.md). Design: [docs/DESIGN.md](docs/DESIGN.md). Tiến độ và kế hoạch: [docs/ROADMAP.md](docs/ROADMAP.md). Deploy: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Công nghệ
 

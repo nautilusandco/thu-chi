@@ -32,6 +32,17 @@ import {
   listQuerySchema,
   saveExpense,
 } from "./repo/expenses.ts";
+import {
+  listUsers,
+  saveAccount,
+  saveBranch,
+  saveCategory,
+  saveMoneySource,
+  savePerson,
+  saveSettings,
+  saveUser,
+} from "./repo/admin.ts";
+import { getOverview, getTodo, overviewQuerySchema } from "./repo/overview.ts";
 import { createTransfer, getLedger, ledgerQuerySchema, listLedgers, removeEntry, saveManualEntry } from "./repo/ledger.ts";
 import { searchSuppliers } from "./repo/suppliers.ts";
 import type { ParsedInvoice } from "./lib/einvoice.ts";
@@ -202,6 +213,34 @@ export function createApp(getDbFn: (env: Env) => AppDb = (env) => getDb(env.DB))
     return c.json({ ok: true });
   });
   authed.post("/transfers", async (c) => c.json(await createTransfer(c.get("db"), c.get("user"), await c.req.json()), 201));
+
+  // ---- Tổng quan (M7, M8, M16), việc cần làm (M15) --------------------------------------
+  authed.get("/overview", async (c) => {
+    const parsed = overviewQuerySchema.safeParse(c.req.query());
+    if (!parsed.success) return c.json({ error: "Kỳ xem không hợp lệ." }, 400);
+    return c.json(await getOverview(c.get("db"), c.get("user"), parsed.data));
+  });
+  authed.get("/todo", async (c) => c.json(await getTodo(c.get("db"), c.get("user"))));
+
+  // ---- Sửa cấu hình (M9) ----------------------------------------------------------------
+  const db = (c: { get: (k: "db") => AppDb }) => c.get("db");
+  authed.put("/config/settings", async (c) => {
+    await saveSettings(db(c), c.get("user"), await c.req.json());
+    return c.json({ ok: true });
+  });
+  authed.post("/config/money-sources", async (c) => c.json(await saveMoneySource(db(c), c.get("user"), await c.req.json()), 201));
+  authed.put("/config/money-sources/:id", async (c) => c.json(await saveMoneySource(db(c), c.get("user"), await c.req.json(), c.req.param("id"))));
+  authed.post("/config/categories", async (c) => c.json(await saveCategory(db(c), c.get("user"), await c.req.json()), 201));
+  authed.put("/config/categories/:id", async (c) => c.json(await saveCategory(db(c), c.get("user"), await c.req.json(), c.req.param("id"))));
+  authed.post("/config/accounts", async (c) => c.json(await saveAccount(db(c), c.get("user"), await c.req.json()), 201));
+  authed.put("/config/accounts/:code", async (c) => c.json(await saveAccount(db(c), c.get("user"), await c.req.json(), c.req.param("code"))));
+  authed.post("/config/branches", async (c) => c.json(await saveBranch(db(c), c.get("user"), await c.req.json()), 201));
+  authed.put("/config/branches/:id", async (c) => c.json(await saveBranch(db(c), c.get("user"), await c.req.json(), c.req.param("id"))));
+  authed.post("/config/persons", async (c) => c.json(await savePerson(db(c), c.get("user"), await c.req.json()), 201));
+  authed.put("/config/persons/:id", async (c) => c.json(await savePerson(db(c), c.get("user"), await c.req.json(), c.req.param("id"))));
+  authed.get("/config/users", async (c) => c.json(await listUsers(db(c), c.get("user"))));
+  authed.post("/config/users", async (c) => c.json(await saveUser(db(c), c.get("user"), await c.req.json()), 201));
+  authed.put("/config/users/:id", async (c) => c.json(await saveUser(db(c), c.get("user"), await c.req.json(), c.req.param("id"))));
 
   app.route("/", authed);
   return app;

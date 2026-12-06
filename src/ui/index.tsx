@@ -23,7 +23,7 @@ export function Button({
         variant === "outline" &&
           "rounded-md border border-graphite px-4 py-2.5 text-pitch-black hover:border-pitch-black disabled:border-ash disabled:text-ash",
         variant === "ghost" &&
-          "border-b border-black/55 py-2.5 font-normal text-black/55 hover:border-pitch-black hover:text-pitch-black",
+          "border-b border-midnight/55 py-2.5 font-normal text-midnight/55 hover:border-pitch-black hover:text-pitch-black",
         className,
       )}
     />
@@ -95,7 +95,7 @@ export function Tabs<T extends string>({
             "-mb-px shrink-0 border-b py-2.5 text-body-sm transition-colors duration-200",
             t.value === value
               ? "border-pitch-black text-pitch-black"
-              : "border-transparent text-black/40 hover:text-black/70",
+              : "border-transparent text-midnight/55 hover:border-silver hover:text-pitch-black",
           )}
         >
           {t.label}

@@ -34,3 +34,10 @@ export function useLookup() {
     user: by(c.users),
   };
 }
+
+/** Tải lại cấu hình dùng chung sau khi sửa ở trang Cấu hình. */
+export function useReloadConfig() {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("ConfigProvider chưa được bọc");
+  return v.reload;
+}

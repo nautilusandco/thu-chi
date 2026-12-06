@@ -57,7 +57,7 @@ function scope(user: CurrentUser): SQL {
   return and(...parts)!;
 }
 
-function filters(user: CurrentUser, q: ListQuery): SQL {
+export function expenseFilters(user: CurrentUser, q: ListQuery): SQL {
   const parts: SQL[] = [scope(user)];
   if (q.q) {
     const pat = `%${q.q.replace(/[%_]/g, "")}%`;
@@ -75,14 +75,14 @@ function filters(user: CurrentUser, q: ListQuery): SQL {
   return and(...parts)!;
 }
 
-const docCount = sql<number>`(select count(*) from ${documentLink} dl join ${document} d on d.id = dl.document_id
+export const docCount = sql<number>`(select count(*) from ${documentLink} dl join ${document} d on d.id = dl.document_id
   where dl.owner_type = 'expense' and dl.owner_id = "expense"."id" and dl.deleted_at is null and d.deleted_at is null)`;
 
 export async function listExpenses(db: AppDb, user: CurrentUser, q: ListQuery = {}) {
   return db
     .select({ expense, docCount })
     .from(expense)
-    .where(filters(user, q))
+    .where(expenseFilters(user, q))
     .orderBy(desc(expense.date), desc(expense.createdAt))
     .limit(1000)
     .then((rows) => rows.map((r) => ({ ...r.expense, docCount: Number(r.docCount) })));
@@ -100,7 +100,7 @@ export async function expenseTotals(db: AppDb, user: CurrentUser, q: ListQuery =
       offBook: sql<number>`coalesce(sum(case when ${expense.onCompanyBooks} = 0 and ${expense.status} <> 'planned' then ${expense.amountGross} end), 0)`,
     })
     .from(expense)
-    .where(filters(user, q));
+    .where(expenseFilters(user, q));
   const r = rows[0]!;
   return {
     count: Number(r.count),

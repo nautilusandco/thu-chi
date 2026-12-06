@@ -61,7 +61,7 @@ export function Layout() {
               <span className="block text-caption text-graphite">{ROLE_LABEL[me.user.role]}</span>
             </span>
             {me.devMode && (
-              <button onClick={logout} className="border-b border-black/55 py-1 text-black/55 hover:text-pitch-black">
+              <button onClick={logout} className="border-b border-midnight/55 py-1 text-midnight/55 hover:text-pitch-black">
                 Đổi người
               </button>
             )}
@@ -77,7 +77,7 @@ export function Layout() {
               className={({ isActive }) =>
                 cx(
                   "-mb-px shrink-0 border-b py-2.5 text-body-sm",
-                  isActive ? "border-pitch-black text-pitch-black" : "border-transparent text-black/40",
+                  isActive ? "border-pitch-black text-pitch-black" : "border-transparent text-midnight/55 hover:border-silver hover:text-pitch-black",
                 )
               }
             >
