@@ -95,6 +95,8 @@ export async function getOverview(db: AppDb, user: CurrentUser, q: OverviewQuery
  * M16. Tiền mỗi người sáng lập đã bỏ ra (không lọc theo kỳ: đây là số lũy kế).
  * - Chi ngoài sổ: khoản chi từ tiền cá nhân, giữ ngoài sổ (không đòi lại).
  * - Trả hộ công ty: khoản ghi sổ trả bằng tiền cá nhân → công ty nợ lại (3388).
+ *   Trả từ Sổ ngoài (chung): tính cho người mua / người chi của khoản đó. Chi ngoài sổ từ Sổ ngoài không chia theo người.
+ * - Công ty hoàn lại: phiếu chi Hoàn ứng ở sổ công ty, người nhận là người này.
  * - Chuyển cho công ty / công ty hoàn lại: chuyển tiền giữa nguồn cá nhân và nguồn công ty.
  * - Góp vốn: phiếu thu loại Góp vốn ở sổ công ty, người nộp là người này.
  */
@@ -113,12 +115,13 @@ async function founderMoney(db: AppDb) {
   const spent = await db
     .select({
       sourceId: expense.moneySourceId,
+      buyerId: expense.buyerPersonId,
       onBooks: sql<number>`coalesce(sum(case when ${expense.onCompanyBooks} = 1 then ${expense.amountGross} end), 0)`,
       offBook: sql<number>`coalesce(sum(case when ${expense.onCompanyBooks} = 0 then ${expense.amountGross} end), 0)`,
     })
     .from(expense)
     .where(and(isNull(expense.deletedAt), PAID, notDraft, isNotNull(expense.moneySourceId)))
-    .groupBy(expense.moneySourceId);
+    .groupBy(expense.moneySourceId, expense.buyerPersonId);
 
   const live = and(isNull(cashEntry.deletedAt), eq(cashEntry.cancelled, false));
   const transfers = await db
@@ -130,6 +133,14 @@ async function founderMoney(db: AppDb) {
     .from(cashEntry)
     .where(and(live, eq(cashEntry.flowTypeId, "ft_capital"), inArray(cashEntry.counterpartyPersonId, founders.map((f) => f.id))))
     .groupBy(cashEntry.counterpartyPersonId);
+  const companyIds = sources.filter((s) => s.owner === "company").map((s) => s.id);
+  const reimbursed = companyIds.length
+    ? await db
+        .select({ personId: cashEntry.counterpartyPersonId, amount: sql<number>`coalesce(sum(${cashEntry.amountOut}), 0)` })
+        .from(cashEntry)
+        .where(and(live, eq(cashEntry.flowTypeId, "ft_reimburse"), inArray(cashEntry.moneySourceId, companyIds), inArray(cashEntry.counterpartyPersonId, founders.map((f) => f.id))))
+        .groupBy(cashEntry.counterpartyPersonId)
+    : [];
 
   const byGroup = new Map<string, typeof transfers>();
   for (const tr of transfers) byGroup.set(tr.groupId!, [...(byGroup.get(tr.groupId!) ?? []), tr]);
@@ -142,12 +153,15 @@ async function founderMoney(db: AppDb) {
     let offBook = 0;
     let paidForCompany = 0;
     for (const r of spent) {
-      if (!mine(r.sourceId)) continue;
-      offBook += n(r.offBook);
-      paidForCompany += n(r.onBooks);
+      if (mine(r.sourceId)) {
+        offBook += n(r.offBook);
+        paidForCompany += n(r.onBooks);
+      } else if (r.sourceId && ownerOf.get(r.sourceId)?.owner === "off_book" && r.buyerId === f.id) {
+        paidForCompany += n(r.onBooks);
+      }
     }
     let toCompany = 0;
-    let fromCompany = 0;
+    let fromCompany = n(reimbursed.find((x) => x.personId === f.id)?.amount);
     for (const legs of byGroup.values()) {
       const personal = legs.find((l) => mine(l.sourceId));
       const company = legs.find((l) => ownerOf.get(l.sourceId)?.owner === "company");

@@ -42,7 +42,7 @@ Thay cho "phương thức thanh toán" cố định, mỗi giao dịch ghi **ti�
 | Tạm ứng nhân viên | Tạm ứng – Nguyễn Văn A | Công ty | 141 |
 | Ví điện tử công ty | MoMo công ty | Công ty | 1121 / 1131 (kế toán chọn) |
 | Tiền cá nhân | TK cá nhân Toàn, Tiền mặt Thanh | Cá nhân | Ghi sổ thì Có 3388; ngoài sổ thì không có TK |
-| Quỹ ngoài sổ | Quỹ ngoài sổ | Ngoài sổ (chung, không chia theo người sáng lập) | Không có TK. Chỉ sáng lập thấy. Khoản chi từ quỹ luôn ngoài sổ; được chi âm (báo đỏ); không chuyển tiền công ty vào quỹ |
+| Sổ ngoài | Sổ ngoài | Ngoài sổ (một sổ chung, thay cho các nguồn cá nhân riêng từng người) | Không có TK. Chỉ sáng lập xem sổ. Chi ngoài sổ thì không chia theo người; ghi sổ công ty thì Có 3388, công ty nợ người mua / người chi. Được chi âm (báo đỏ). Không chuyển thẳng với sổ công ty: dùng phiếu Góp vốn / Hoàn ứng có tên người |
 
 - **TK Có của khoản chi được suy ra từ nguồn tiền.** Đây là sửa đổi so với brief, giải quyết luôn việc "Thẻ công ty, Ví điện tử không sinh dòng sổ".
 - Nguồn tiền **của công ty** chính là các sổ: sổ quỹ (M2), sổ ngân hàng (M3), sổ két, sổ tạm ứng. Khoản chi trả từ nguồn nào thì tự sinh dòng ở sổ đó.

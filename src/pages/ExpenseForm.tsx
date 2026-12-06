@@ -57,7 +57,9 @@ export function ExpenseForm() {
   const canBook = useCan("book_entries");
 
   const incorporated = Boolean(cfg.settings.incorporation_date);
-  const myPersonalBank = cfg.moneySources.find((m) => m.active && m.owner === "personal" && m.kind === "personal_bank" && m.personId === me.user.personId);
+  const myPersonalBank =
+    cfg.moneySources.find((m) => m.active && m.owner === "personal" && m.kind === "personal_bank" && m.personId === me.user.personId) ??
+    cfg.moneySources.find((m) => m.active && m.owner === "off_book");
   const generalBranch = cfg.branches.find((b) => b.isGeneral && b.active);
 
   const [form, setForm] = useState<Form>({
@@ -174,19 +176,15 @@ export function ExpenseForm() {
     return () => clearTimeout(t);
   }, [form.supplierName]);
 
-  // Ngoài sổ chỉ dùng tiền cá nhân hoặc quỹ ngoài sổ. Quỹ ngoài sổ luôn hiện (chỉ sáng lập có trong danh sách):
-  // chọn nó thì khoản chi tự chuyển sang ngoài sổ.
+  // Ngoài sổ chỉ dùng Sổ ngoài (tiền cá nhân). Sổ ngoài dùng được cả khi ghi sổ: công ty nợ người chi (3388).
   const sources = cfg.moneySources.filter(
     (m) => (m.active || m.id === form.moneySourceId) && (form.onCompanyBooks || m.owner !== "company"),
   );
   const chosenSource = cfg.moneySources.find((m) => m.id === form.moneySourceId);
   const offBookFund = chosenSource?.owner === "off_book" ? chosenSource : null;
-  const chooseSource = (sourceId: string) => {
-    const m = cfg.moneySources.find((x) => x.id === sourceId);
-    setForm((f) => ({ ...f, moneySourceId: sourceId, ...(m?.owner === "off_book" ? { onCompanyBooks: false } : {}) }));
-  };
+  const chooseSource = (sourceId: string) => set("moneySourceId", sourceId);
   useEffect(() => {
-    if (!offBookFund) return;
+    if (!offBookFund || !canOffBook) return;
     api<LedgerSummary[]>("/ledgers")
       .then((ls) => {
         const l = ls.find((x) => x.source.id === offBookFund.id);
@@ -218,6 +216,7 @@ export function ExpenseForm() {
       category: cat ? { defaultDebitAccount: cat.defaultDebitAccount, fixedAssetEligible: cat.fixedAssetEligible } : null,
       source: src ? { owner: src.owner, kind: src.kind, accountCode: src.accountCode } : null,
       branchId: form.branchId || null,
+      buyerPersonId: form.buyerPersonId || null,
       invoiceStatus: form.invoiceStatus,
       noInvoiceReason: form.noInvoiceReason || null,
       documentCount: existingDocs.length + files.length,
@@ -399,8 +398,8 @@ export function ExpenseForm() {
                 {fundAfter !== null && (
                   <p className={cx("mt-2 text-caption", fundAfter < 0 ? "font-medium text-negative" : "text-graphite")}>
                     {fundAfter < 0
-                      ? `Quỹ ngoài sổ sẽ âm ${formatVnd(-fundAfter)} sau khoản này. Nhớ nạp thêm tiền vào quỹ.`
-                      : `Quỹ ngoài sổ còn ${formatVnd(fundAfter)} sau khoản này.`}
+                      ? `Sổ ngoài sẽ âm ${formatVnd(-fundAfter)} sau khoản này. Nhớ nạp thêm tiền.`
+                      : `Sổ ngoài còn ${formatVnd(fundAfter)} sau khoản này.`}
                   </p>
                 )}
               </Field>
@@ -437,7 +436,7 @@ export function ExpenseForm() {
                 description={
                   form.onCompanyBooks
                     ? "Khoản này vào sổ công ty và được kế toán hạch toán."
-                    : "Ngoài sổ: chỉ người sáng lập thấy. Chỉ dùng cho tiền cá nhân không đòi lại hoặc quỹ ngoài sổ; tiền của công ty bắt buộc ghi sổ."
+                    : "Ngoài sổ: chỉ người sáng lập thấy. Chỉ dùng cho tiền ở Sổ ngoài không đòi lại; tiền của công ty bắt buộc ghi sổ."
                 }
               />
             )}

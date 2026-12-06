@@ -158,7 +158,7 @@ function SourceEditor({ row, cfg, onClose }: { row: MoneySource | null; cfg: App
       </Field>
       {offBook && (
         <p className="text-caption text-graphite sm:col-span-2">
-          Tiền mặt chung của người sáng lập, không thuộc sổ công ty. Kế toán không thấy. Khoản chi trả từ quỹ này luôn là khoản ngoài sổ.
+          Tiền chung của người sáng lập, không thuộc sổ công ty. Kế toán không xem được sổ này. Khoản chi trả từ Sổ ngoài để ngoài sổ, hoặc ghi sổ công ty thì công ty nợ lại người chi (3388).
         </p>
       )}
       <Field label="Tên"><TextInput value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="Ví dụ: Két Quán 1, VCB công ty" required /></Field>

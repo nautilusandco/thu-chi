@@ -6,7 +6,7 @@ File này theo dõi app đã làm tới đâu và việc gì làm tiếp. **Mỗ
 - Design: [DESIGN.md](DESIGN.md). Deploy: [DEPLOY.md](DEPLOY.md).
 - Bản thật: https://accountant.nautilusco.net · Code: https://github.com/nautilusandco/thu-chi (nhánh `master`).
 
-Cập nhật lần cuối: 06/12/2026, sau S9 (quỹ ngoài sổ).
+Cập nhật lần cuối: 06/12/2026, thêm S15 (đăng xuất, đổi Quán → Cửa hàng), Q7.
 
 ---
 
@@ -21,6 +21,10 @@ Cập nhật lần cuối: 06/12/2026, sau S9 (quỹ ngoài sổ).
 | 1d | Tổng quan quản trị / công ty, tiền của từng người sáng lập, việc cần làm (chờ duyệt, thiếu chứng từ, chờ hóa đơn…), sửa cấu hình (cài đặt, nguồn tiền, danh mục, TK, quán, người, người dùng) | M7, M8, M15, M16, M9 | 05/12/2026 |
 | S9 | Quỹ ngoài sổ chung: một nguồn tiền mặt ngoài sổ (owner `off_book`), không chia theo người sáng lập, kế toán không thấy; khoản chi từ quỹ luôn ngoài sổ; cho chi âm và báo đỏ; chặn chuyển tiền công ty vào quỹ | M16 | 06/12/2026 |
 
+**Đã có sẵn, ghi lại cho rõ:**
+- **Tải chứng từ trên điện thoại** (Hộp chứng từ, form nhập khoản chi, chi tiết khoản chi): nút **Chụp ảnh** mở thẳng camera sau của điện thoại (`<input capture="environment">`, dùng app camera của máy nên không hỏi quyền camera); nút **Chọn file / Thêm file** mở thư viện ảnh hoặc file (PDF, XML). Ảnh được nén về cạnh dài 2000px, JPEG 80% trước khi gửi (`src/lib/compress.ts`). Trên máy tính, nút Chụp ảnh chỉ mở hộp chọn file. Giới hạn: mỗi lần bấm chụp được một ảnh; ảnh HEIC trên Chrome không nén được, gửi nguyên file.
+- **Nhiều tài khoản ngân hàng công ty:** mỗi tài khoản là một nguồn tiền loại "Ngân hàng" (Cấu hình → Nguồn tiền → thêm), có tên ngân hàng, số tài khoản và sổ riêng (M3). Không giới hạn số tài khoản.
+
 **Chưa làm trong các module đã có:** xuất ZIP chứng từ (M10), in phiếu thu/chi và xuất sổ quỹ Excel/PDF theo TT133 (M2), kiểm kê quỹ (bảng `cash_count` có sẵn, chưa có giao diện), sửa "Phân loại thu chi" (chỉ xem), biểu đồ ở Tổng quan (hiện là bảng số).
 
 ---
@@ -31,6 +35,7 @@ Thứ tự gợi ý. Cột "Cần trước" là việc phải xong (hoặc câu 
 
 | # | Phiên | Module | Nội dung chính | Cần trước | Trạng thái |
 |---|---|---|---|---|---|
+| S15 | Đăng xuất, Quán → Cửa hàng | 1e · M9 | Nút **Đăng xuất** cho bản thật (về `/cdn-cgi/access/logout` của Cloudflare Access; bản dev giữ "Đổi người"); đổi chữ "Quán" thành "Cửa hàng" ở giao diện, thông báo lỗi, dữ liệu khởi tạo **và dữ liệu đang có trên D1 thật** (ví dụ nhóm danh mục "Setup quán", "Quán 1") bằng migration; thêm thuộc tính cửa hàng (xem Q7). Sửa tên, địa chỉ đã có ở Cấu hình → tab "Quán và người" | Q7 | Chưa làm |
 | S1 | Chuyển dữ liệu Excel | 1e | Script đọc 3 file Excel cũ, bỏ dòng "Ví dụ", nhập vào D1 thật; đối chiếu tổng với file 3 (note §11) | Q1 | Chưa làm |
 | S2 | Sao lưu | 1e | Xuất D1 định kỳ ra R2 (Cron Trigger), hướng dẫn khôi phục; ghi rõ Time Travel 7 ngày của gói miễn phí | — | Chưa làm |
 | S3 | Đăng nhập Microsoft 365 | 1e | Entra ID trong Cloudflare Access (DEPLOY.md mục 2e); giữ mã email làm dự phòng | Quản trị viên M365 | Chưa làm |
@@ -58,6 +63,7 @@ Khi bắt đầu một phiên: đổi "Trạng thái" thành "Đang làm" và gh
 | Q4 | Hạn mức két mỗi quán, hạn mức tạm ứng mỗi nhân viên? | S6, S7 |
 | Q5 | Doanh thu lấy từ file máy POS hay nhập tay tổng mỗi ngày? | S6 |
 | Q6 | invoice@ là hộp thư người dùng hay hộp thư dùng chung? Ai là quản trị viên M365? | S3, S4 |
+| Q7 | Cửa hàng cần thêm thuộc tính gì ngoài tên, địa chỉ, người quản lý, đang dùng / ngừng? (Ví dụ: mã viết tắt, số điện thoại, ngày khai trương, trạng thái đang setup / đang mở / đã đóng, mã số địa điểm kinh doanh) | S15 |
 | — | Email của kế toán (thêm ở Cấu hình → Người dùng **và** trong policy Cloudflare Access) | Kế toán bắt đầu dùng |
 
 ---

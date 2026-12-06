@@ -19,6 +19,8 @@ export function createTestDb(): { db: AppDb; raw: DatabaseSync } {
     }
   }
   for (const stmt of buildSeedStatements({ users: "dev" })) raw.exec(stmt);
+  // Nguồn cá nhân riêng từng người đã thay bằng Sổ ngoài (tắt trong seed); test cũ vẫn dùng chúng.
+  raw.exec(`UPDATE money_source SET active = 1 WHERE owner = 'personal'`);
 
   const db = drizzle(
     async (sql, params, method) => {

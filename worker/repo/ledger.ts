@@ -460,9 +460,12 @@ export async function createTransfer(db: AppDb, user: CurrentUser, raw: unknown)
   const from = await getLedgerSource(db, user, t.fromSourceId);
   const to = await getLedgerSource(db, user, t.toSourceId);
   if (!from.active || !to.active) throw badRequest("Có nguồn tiền đang tắt. Bật trong Cấu hình trước khi ghi sổ.");
-  // Tiền đã vào sổ công ty không được rút ra quỹ ngoài sổ (Luật Kế toán cấm hai hệ thống sổ).
-  if (from.owner === "company" && to.owner === "off_book") {
-    throw badRequest("Không chuyển tiền của công ty sang quỹ ngoài sổ. Tiền công ty phải ở trong sổ công ty.");
+  // Sổ ngoài không gắn với một người nên chuyển tiền với sổ công ty không biết công ty nợ / hoàn cho ai.
+  // Dùng phiếu ở sổ công ty có ghi người nộp / nhận: Góp vốn, Hoàn ứng (3388)…
+  if ((from.owner === "company" && to.owner === "off_book") || (from.owner === "off_book" && to.owner === "company")) {
+    throw badRequest(
+      "Không chuyển thẳng giữa Sổ ngoài và sổ công ty. Ghi phiếu ở sổ công ty có tên người sáng lập (Góp vốn, Hoàn ứng 3388), rồi ghi phiếu tương ứng ở Sổ ngoài.",
+    );
   }
 
   const groupId = newId();

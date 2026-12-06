@@ -14,7 +14,7 @@ export const MONEY_SOURCE_KIND_LABEL = {
   ewallet: "Ví điện tử",
   personal_bank: "Tài khoản cá nhân",
   personal_cash: "Tiền mặt cá nhân",
-  off_book_cash: "Quỹ ngoài sổ",
+  off_book_cash: "Sổ ngoài",
 } as const;
 
 export const ACCOUNT_SIDE_LABEL = {

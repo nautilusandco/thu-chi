@@ -26,6 +26,8 @@ export interface CalcInput {
   category: { defaultDebitAccount: string; fixedAssetEligible: boolean } | null;
   source: { owner: "company" | "personal" | "off_book"; kind: SourceKind; accountCode: string | null } | null;
   branchId: string | null;
+  /** Người mua / người chi. Với Sổ ngoài ghi sổ công ty: công ty nợ lại người này (3388). */
+  buyerPersonId?: string | null;
   invoiceStatus: InvoiceStatus;
   noInvoiceReason: string | null;
   documentCount: number;
@@ -37,7 +39,7 @@ export interface CalcInput {
 export type IssueCode =
   | "AMOUNT_INVALID"
   | "OFF_BOOK_COMPANY_SOURCE"
-  | "OFF_BOOK_FUND_ON_BOOKS"
+  | "PAYER_MISSING"
   | "CASH_OVER_THRESHOLD"
   | "MISSING_CATEGORY"
   | "MISSING_BRANCH"
@@ -89,9 +91,9 @@ export function suggestDebit(input: Pick<CalcInput, "onCompanyBooks" | "category
 export function suggestCredit(input: Pick<CalcInput, "onCompanyBooks" | "status" | "source">): string | null {
   if (!input.onCompanyBooks || input.status === "planned") return null;
   if (input.status === "ordered") return "331";
-  if (!input.source || input.source.owner === "off_book") return null;
-  // Tiền cá nhân nhưng ghi sổ công ty: công ty nợ người trả.
-  if (input.source.owner === "personal") return "3388";
+  if (!input.source) return null;
+  // Tiền cá nhân / Sổ ngoài nhưng ghi sổ công ty: công ty nợ người trả.
+  if (input.source.owner !== "company") return "3388";
   return input.source.accountCode;
 }
 
@@ -118,14 +120,14 @@ export function calcExpense(input: CalcInput): CalcResult {
     issues.push({
       code: "OFF_BOOK_COMPANY_SOURCE",
       level: "error",
-      message: "Tiền của công ty phải ghi sổ. Chỉ khoản trả bằng tiền cá nhân hoặc quỹ ngoài sổ mới được để ngoài sổ.",
+      message: "Tiền của công ty phải ghi sổ. Chỉ khoản trả từ Sổ ngoài (tiền cá nhân) mới được để ngoài sổ.",
     });
   }
-  if (input.onCompanyBooks && input.source?.owner === "off_book") {
+  if (input.onCompanyBooks && input.source?.owner === "off_book" && input.status === "paid" && !input.buyerPersonId) {
     issues.push({
-      code: "OFF_BOOK_FUND_ON_BOOKS",
-      level: "error",
-      message: "Khoản trả từ quỹ ngoài sổ thì để ngoài sổ. Muốn ghi sổ công ty, chọn nguồn tiền khác.",
+      code: "PAYER_MISSING",
+      level: "warn",
+      message: "Trả từ Sổ ngoài và ghi sổ công ty: chọn người mua / người chi để biết công ty nợ ai (TK 3388).",
     });
   }
   if (!input.onCompanyBooks) {
@@ -133,7 +135,7 @@ export function calcExpense(input: CalcInput): CalcResult {
       code: "OFF_BOOK_REMINDER",
       level: "info",
       message:
-        "Ngoài sổ chỉ dành cho tiền cá nhân không đòi lại hoặc quỹ ngoài sổ. Luật Kế toán cấm lập hai hệ thống sổ cho tiền của công ty.",
+        "Ngoài sổ chỉ dành cho tiền cá nhân không đòi lại (Sổ ngoài). Luật Kế toán cấm lập hai hệ thống sổ cho tiền của công ty.",
     });
   }
   if (
@@ -149,7 +151,7 @@ export function calcExpense(input: CalcInput): CalcResult {
       message: `Khoản từ ${vnd(input.cashPaymentThreshold)} nên chuyển khoản từ tài khoản công ty. Trả tiền mặt thì thuế GTGT đầu vào có thể không được khấu trừ.`,
     });
   }
-  if (input.onCompanyBooks && input.source?.owner === "personal" && input.status === "paid") {
+  if (input.onCompanyBooks && input.source && input.source.owner !== "company" && input.status === "paid") {
     issues.push({ code: "COMPANY_OWES_PAYER", level: "info", message: "Công ty nợ lại người trả (TK 3388)." });
   }
   if (!input.category) issues.push({ code: "MISSING_CATEGORY", level: "warn", message: "Chưa chọn danh mục." });

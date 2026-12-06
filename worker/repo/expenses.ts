@@ -210,7 +210,7 @@ export const expenseInputSchema = z.object({
 });
 export type ExpenseInput = z.infer<typeof expenseInputSchema>;
 
-async function runCalc(db: AppDb, user: CurrentUser, e: Pick<Expense, "date" | "amountGross" | "vatRate" | "status" | "onCompanyBooks" | "categoryId" | "moneySourceId" | "branchId" | "invoiceStatus" | "noInvoiceReason">, documentCount: number) {
+async function runCalc(db: AppDb, user: CurrentUser, e: Pick<Expense, "date" | "amountGross" | "vatRate" | "status" | "onCompanyBooks" | "categoryId" | "moneySourceId" | "branchId" | "buyerPersonId" | "invoiceStatus" | "noInvoiceReason">, documentCount: number) {
   const settings = await loadSettings(db);
   const [cat] = e.categoryId ? await db.select().from(category).where(eq(category.id, e.categoryId)) : [];
   const [src] = e.moneySourceId
@@ -225,6 +225,7 @@ async function runCalc(db: AppDb, user: CurrentUser, e: Pick<Expense, "date" | "
     category: cat ? { defaultDebitAccount: cat.defaultDebitAccount, fixedAssetEligible: cat.fixedAssetEligible } : null,
     source: src ? { owner: src.owner, kind: src.kind, accountCode: src.accountCode } : null,
     branchId: e.branchId,
+    buyerPersonId: e.buyerPersonId,
     invoiceStatus: e.invoiceStatus,
     noInvoiceReason: e.noInvoiceReason,
     documentCount,

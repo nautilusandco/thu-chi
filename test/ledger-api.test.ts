@@ -231,7 +231,7 @@ describe("Ghi tay và chuyển tiền", () => {
   });
 });
 
-describe("Quỹ ngoài sổ", () => {
+describe("Sổ ngoài", () => {
   const fundExpense = { ...expenseBase, moneySourceId: "ms_off_book", onCompanyBooks: false, amountGross: 1_000_000, description: "Mặt hàng A" };
 
   it("10tr ban đầu + nạp 10tr − chi 1tr không hóa đơn = 19tr; sổ công ty không đổi", async () => {
@@ -260,25 +260,50 @@ describe("Quỹ ngoài sổ", () => {
     expect(l.json.closing).toBe(-1_000_000);
   });
 
-  it("khoản chi từ quỹ ngoài sổ không được ghi sổ công ty", async () => {
-    const r = await call(TOAN, "POST", "/expenses", { ...fundExpense, onCompanyBooks: true });
-    expect(r.status).toBe(400);
+  it("ghi sổ công ty từ Sổ ngoài: TK Có 3388, công ty nợ người chi", async () => {
+    const r = await call(TOAN, "POST", "/expenses", { ...fundExpense, onCompanyBooks: true, buyerPersonId: "p_thanh" });
+    expect(r.status).toBe(201);
+    const d = await call(TOAN, "GET", `/expenses/${r.json.id}`);
+    expect(d.json.expense.creditAccountSuggested).toBe("3388");
+    const l = await ledger(TOAN, "ms_off_book");
+    expect(l.json.closing).toBe(-1_000_000);
+    expect(live(l.json.rows)[0].counterAccount).toBeNull();
+    const o = await call(TOAN, "GET", "/overview");
+    const thanh = o.json.founders.find((f: any) => f.personId === "p_thanh");
+    const toan = o.json.founders.find((f: any) => f.personId === "p_toan");
+    expect(thanh.companyOwes).toBe(1_000_000);
+    expect(toan.companyOwes).toBe(0);
   });
 
-  it("kế toán không thấy quỹ, kể cả tên, và không chọn được làm nguồn", async () => {
+  it("công ty hoàn lại bằng phiếu chi Hoàn ứng: giảm số công ty còn nợ", async () => {
+    openCompanyBooks();
+    await call(TOAN, "POST", "/expenses", { ...fundExpense, onCompanyBooks: true, buyerPersonId: "p_thanh" });
+    const pc = await call(TOAN, "POST", "/ledgers/ms_cash/entries", {
+      date: "2026-12-01", direction: "out", flowTypeId: "ft_reimburse", description: "Hoàn tiền Thanh", amount: 400_000, counterpartyPersonId: "p_thanh",
+    });
+    expect(pc.status).toBe(201);
+    const o = await call(TOAN, "GET", "/overview");
+    expect(o.json.founders.find((f: any) => f.personId === "p_thanh").companyOwes).toBe(600_000);
+  });
+
+  it("kế toán không xem được sổ, chỉ thấy tên để chọn khi ghi khoản sáng lập trả hộ", async () => {
+    raw.exec("UPDATE money_source SET opening_balance = 10000000 WHERE id = 'ms_off_book'");
     const list = await call(KT, "GET", "/ledgers");
     expect(list.json.some((l: any) => l.source.id === "ms_off_book")).toBe(false);
     expect((await ledger(KT, "ms_off_book")).status).toBe(404);
     const cfg = await call(KT, "GET", "/config");
-    expect(cfg.json.moneySources.some((m: any) => m.id === "ms_off_book")).toBe(false);
-    const r = await call(KT, "POST", "/expenses", { ...expenseBase, moneySourceId: "ms_off_book" });
-    expect(r.status).toBe(400);
+    const m = cfg.json.moneySources.find((x: any) => x.id === "ms_off_book");
+    expect(m.name).toBe("Sổ ngoài");
+    expect(m.openingBalance).toBe(0);
+    const r = await call(KT, "POST", "/expenses", { ...expenseBase, moneySourceId: "ms_off_book", buyerPersonId: "p_toan" });
+    expect(r.status).toBe(201);
   });
 
-  it("không chuyển tiền công ty sang quỹ ngoài sổ", async () => {
+  it("không chuyển thẳng giữa Sổ ngoài và sổ công ty, hai chiều", async () => {
     openCompanyBooks();
-    const t = await call(TOAN, "POST", "/transfers", { date: "2026-12-01", fromSourceId: "ms_cash", toSourceId: "ms_off_book", amount: 100_000 });
-    expect(t.status).toBe(400);
+    const a = await call(TOAN, "POST", "/transfers", { date: "2026-12-01", fromSourceId: "ms_cash", toSourceId: "ms_off_book", amount: 100_000 });
+    const b = await call(TOAN, "POST", "/transfers", { date: "2026-12-01", fromSourceId: "ms_off_book", toSourceId: "ms_cash", amount: 100_000 });
+    expect([a.status, b.status]).toEqual([400, 400]);
   });
 
   it("tạo quỹ ngoài sổ trong cấu hình: không TK, không chủ", async () => {

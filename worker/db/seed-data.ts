@@ -142,11 +142,11 @@ export type SeedMoneySource = {
 export const moneySources: SeedMoneySource[] = [
   { id: "ms_bank", name: "Tài khoản ngân hàng công ty", kind: "bank", owner: "company", accountCode: "1121", active: false, note: "Bật khi đã mở tài khoản công ty", sortOrder: 0 },
   { id: "ms_cash", name: "Quỹ tiền mặt công ty", kind: "cash_fund", owner: "company", accountCode: "1111", prefixIn: "PT", prefixOut: "PC", active: false, note: "Bật khi công ty bắt đầu giữ tiền mặt", sortOrder: 1 },
-  { id: "ms_toan_bank", name: "TK cá nhân – Nguyễn Hữu Toàn", kind: "personal_bank", owner: "personal", accountCode: null, personId: "p_toan", active: true, sortOrder: 10 },
-  { id: "ms_toan_cash", name: "Tiền mặt – Nguyễn Hữu Toàn", kind: "personal_cash", owner: "personal", accountCode: null, personId: "p_toan", active: true, sortOrder: 11 },
-  { id: "ms_thanh_bank", name: "TK cá nhân – Nguyễn Tuấn Thanh", kind: "personal_bank", owner: "personal", accountCode: null, personId: "p_thanh", active: true, sortOrder: 12 },
-  { id: "ms_thanh_cash", name: "Tiền mặt – Nguyễn Tuấn Thanh", kind: "personal_cash", owner: "personal", accountCode: null, personId: "p_thanh", active: true, sortOrder: 13 },
-  { id: "ms_off_book", name: "Quỹ ngoài sổ", kind: "off_book_cash", owner: "off_book", accountCode: null, active: true, sortOrder: 14 },
+  { id: "ms_toan_bank", name: "TK cá nhân – Nguyễn Hữu Toàn", kind: "personal_bank", owner: "personal", accountCode: null, personId: "p_toan", active: false, sortOrder: 10 },
+  { id: "ms_toan_cash", name: "Tiền mặt – Nguyễn Hữu Toàn", kind: "personal_cash", owner: "personal", accountCode: null, personId: "p_toan", active: false, sortOrder: 11 },
+  { id: "ms_thanh_bank", name: "TK cá nhân – Nguyễn Tuấn Thanh", kind: "personal_bank", owner: "personal", accountCode: null, personId: "p_thanh", active: false, sortOrder: 12 },
+  { id: "ms_thanh_cash", name: "Tiền mặt – Nguyễn Tuấn Thanh", kind: "personal_cash", owner: "personal", accountCode: null, personId: "p_thanh", active: false, sortOrder: 13 },
+  { id: "ms_off_book", name: "Sổ ngoài", kind: "off_book_cash", owner: "off_book", accountCode: null, active: true, sortOrder: 14 },
 ];
 
 export const settings: Record<string, unknown> = {

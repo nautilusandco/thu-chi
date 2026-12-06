@@ -19,8 +19,7 @@ function SourceCard({ l, elevated }: { l: LedgerSummary; elevated?: boolean }) {
           <div className="min-w-0">
             <p className="text-body font-medium">{s.name}</p>
             <p className="mt-1 text-caption text-graphite">
-              {MONEY_SOURCE_KIND_LABEL[s.kind]}
-              {s.accountCode && ` · TK ${s.accountCode}`}
+              {[MONEY_SOURCE_KIND_LABEL[s.kind] !== s.name && MONEY_SOURCE_KIND_LABEL[s.kind], s.accountCode && `TK ${s.accountCode}`].filter(Boolean).join(" · ") || "Tiền chung của người sáng lập"}
             </p>
           </div>
           {!s.active && <Tag tone="muted">Đang tắt</Tag>}
@@ -52,7 +51,8 @@ export function Books() {
   if (error) return <ErrorText message={error} />;
   const company = data!.filter((l) => l.source.owner === "company");
   // Sổ quản trị: quỹ ngoài sổ trước, rồi tiền cá nhân.
-  const personal = [...data!.filter((l) => isOffBookFund(l.source)), ...data!.filter((l) => isPersonal(l.source))];
+  const shown = (l: LedgerSummary) => l.source.active || l.count > 0;
+  const personal = [...data!.filter((l) => isOffBookFund(l.source)), ...data!.filter((l) => isPersonal(l.source))].filter(shown);
   const anyActive = data!.filter((l) => l.source.active).length >= 2;
 
   return (
