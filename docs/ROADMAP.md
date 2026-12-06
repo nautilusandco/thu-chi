@@ -20,6 +20,7 @@ Cập nhật lần cuối: 06/12/2026, thêm S15 (đăng xuất, đổi Quán �
 | 1c | Sổ theo từng nguồn tiền, số dư chạy, dòng tự sinh từ khoản chi, phiếu thu/chi ghi tay, số phiếu PT/PC, chuyển tiền | M2, M3, M14 | 05/12/2026 |
 | 1d | Tổng quan quản trị / công ty, tiền của từng người sáng lập, việc cần làm (chờ duyệt, thiếu chứng từ, chờ hóa đơn…), sửa cấu hình (cài đặt, nguồn tiền, danh mục, TK, quán, người, người dùng) | M7, M8, M15, M16, M9 | 05/12/2026 |
 | S9 | Quỹ ngoài sổ chung: một nguồn tiền mặt ngoài sổ (owner `off_book`), không chia theo người sáng lập, kế toán không thấy; khoản chi từ quỹ luôn ngoài sổ; cho chi âm và báo đỏ; chặn chuyển tiền công ty vào quỹ | M16 | 06/12/2026 |
+| S9b | Gộp 4 nguồn tiền cá nhân (TK, tiền mặt từng người) vào một "Sổ ngoài"; Sổ ngoài ghi sổ công ty được (Có 3388, công ty nợ người mua / người chi); hoàn tiền sáng lập bằng phiếu chi Hoàn ứng có tên người | M16 | 06/12/2026 |
 
 **Đã có sẵn, ghi lại cho rõ:**
 - **Tải chứng từ trên điện thoại** (Hộp chứng từ, form nhập khoản chi, chi tiết khoản chi): nút **Chụp ảnh** mở thẳng camera sau của điện thoại (`<input capture="environment">`, dùng app camera của máy nên không hỏi quyền camera); nút **Chọn file / Thêm file** mở thư viện ảnh hoặc file (PDF, XML). Ảnh được nén về cạnh dài 2000px, JPEG 80% trước khi gửi (`src/lib/compress.ts`). Trên máy tính, nút Chụp ảnh chỉ mở hộp chọn file. Giới hạn: mỗi lần bấm chụp được một ảnh; ảnh HEIC trên Chrome không nén được, gửi nguyên file.
