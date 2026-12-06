@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { formatDate, formatVnd } from "../../shared/format.ts";
 import { MONEY_SOURCE_KIND_LABEL } from "../../shared/labels.ts";
-import { isPersonal, type LedgerSummary } from "../lib/ledger-types.ts";
+import { isOffBookFund, isPersonal, type LedgerSummary } from "../lib/ledger-types.ts";
 import { useCan } from "../lib/session.tsx";
 import { useApi } from "../lib/useApi.ts";
 import { Button, Card, ErrorText, Loading, PageHeader, SectionTitle, Tag } from "../ui/index.tsx";
@@ -33,6 +33,9 @@ function SourceCard({ l, elevated }: { l: LedgerSummary; elevated?: boolean }) {
             <Balance value={l.balance} className="text-subheading font-medium" />
           )}
         </div>
+        {!personal && l.balance < 0 && (
+          <p className="mt-3 text-caption font-medium text-negative">Đang âm: cần nạp thêm {formatVnd(-l.balance)}</p>
+        )}
         <p className="mt-3 text-caption text-graphite">
           {l.count ? `${l.count} dòng · gần nhất ${formatDate(l.lastDate)}` : "Chưa có dòng nào"}
         </p>
@@ -47,8 +50,9 @@ export function Books() {
   const [transfer, setTransfer] = useState(false);
   if (loading && !data) return <Loading />;
   if (error) return <ErrorText message={error} />;
-  const company = data!.filter((l) => !isPersonal(l.source));
-  const personal = data!.filter((l) => isPersonal(l.source));
+  const company = data!.filter((l) => l.source.owner === "company");
+  // Sổ quản trị: quỹ ngoài sổ trước, rồi tiền cá nhân.
+  const personal = [...data!.filter((l) => isOffBookFund(l.source)), ...data!.filter((l) => isPersonal(l.source))];
   const anyActive = data!.filter((l) => l.source.active).length >= 2;
 
   return (
@@ -78,7 +82,7 @@ export function Books() {
       </section>
       {personal.length > 0 && (
         <section className="-mx-6 mt-16 bg-limestone px-6 py-12 sm:rounded-lg">
-          <SectionTitle hint="Chỉ người sáng lập thấy">Tiền cá nhân (sổ quản trị)</SectionTitle>
+          <SectionTitle hint="Chỉ người sáng lập thấy">Ngoài sổ công ty (sổ quản trị)</SectionTitle>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {personal.map((l) => (
               <SourceCard key={l.source.id} l={l} elevated />

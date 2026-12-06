@@ -19,7 +19,7 @@ import { moneySourceLedgerScope, redactMoneySource, requireCap, type CurrentUser
 type Source = typeof moneySource.$inferSelect;
 type Entry = typeof cashEntry.$inferSelect;
 
-const CASH_KINDS = new Set(["cash_fund", "cash_drawer", "advance", "personal_cash"]);
+const CASH_KINDS = new Set(["cash_fund", "cash_drawer", "advance", "personal_cash", "off_book_cash"]);
 const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày không hợp lệ.");
 
 // ------------------------------------------------------------------ Tiện ích
@@ -460,6 +460,10 @@ export async function createTransfer(db: AppDb, user: CurrentUser, raw: unknown)
   const from = await getLedgerSource(db, user, t.fromSourceId);
   const to = await getLedgerSource(db, user, t.toSourceId);
   if (!from.active || !to.active) throw badRequest("Có nguồn tiền đang tắt. Bật trong Cấu hình trước khi ghi sổ.");
+  // Tiền đã vào sổ công ty không được rút ra quỹ ngoài sổ (Luật Kế toán cấm hai hệ thống sổ).
+  if (from.owner === "company" && to.owner === "off_book") {
+    throw badRequest("Không chuyển tiền của công ty sang quỹ ngoài sổ. Tiền công ty phải ở trong sổ công ty.");
+  }
 
   const groupId = newId();
   const description = t.description ?? "Chuyển tiền nội bộ";

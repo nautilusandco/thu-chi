@@ -74,7 +74,7 @@ export async function saveSettings(db: AppDb, user: CurrentUser, raw: unknown) {
 
 // ------------------------------------------------------------------ Nguồn tiền
 
-const KINDS = ["bank", "cash_fund", "cash_drawer", "advance", "ewallet", "personal_bank", "personal_cash"] as const;
+const KINDS = ["bank", "cash_fund", "cash_drawer", "advance", "ewallet", "personal_bank", "personal_cash", "off_book_cash"] as const;
 const PERSONAL_KINDS = new Set(["personal_bank", "personal_cash"]);
 
 const sourceBase = z.object({
@@ -106,11 +106,16 @@ export async function saveMoneySource(db: AppDb, user: CurrentUser, raw: unknown
   if (existing && input.version !== undefined && input.version !== existing.version) {
     throw conflict("Có người vừa sửa nguồn tiền này. Tải lại để xem bản mới nhất.");
   }
+  const offBook = input.kind === "off_book_cash";
+  if (offBook) requireCap(user, "view_off_book");
   const personal = PERSONAL_KINDS.has(input.kind);
+  /** Không thuộc sổ công ty: không có TK, không có số phiếu. */
+  const outside = personal || offBook;
+  if (offBook) input.personId = null;
   if (personal && !input.personId) throw badRequest("Tiền cá nhân phải chọn chủ của nguồn.");
   if (input.kind === "advance" && !input.personId) throw badRequest("Tạm ứng phải chọn nhân viên.");
-  if (!personal && !input.accountCode) throw badRequest("Nguồn của công ty cần TK kế toán (1111, 1121, 141…).");
-  await checkAccount(db, personal ? null : input.accountCode);
+  if (!outside && !input.accountCode) throw badRequest("Nguồn của công ty cần TK kế toán (1111, 1121, 141…).");
+  await checkAccount(db, outside ? null : input.accountCode);
   if (input.personId) {
     const [p] = await db.select({ id: person.id }).from(person).where(and(eq(person.id, input.personId), isNull(person.deletedAt)));
     if (!p) throw badRequest("Người không hợp lệ.");
@@ -123,10 +128,10 @@ export async function saveMoneySource(db: AppDb, user: CurrentUser, raw: unknown
   const values = {
     name: input.name,
     kind: input.kind,
-    owner: personal ? ("personal" as const) : ("company" as const),
-    accountCode: personal ? null : input.accountCode,
-    voucherPrefixIn: personal ? null : input.voucherPrefixIn?.toUpperCase() ?? null,
-    voucherPrefixOut: personal ? null : input.voucherPrefixOut?.toUpperCase() ?? null,
+    owner: offBook ? ("off_book" as const) : personal ? ("personal" as const) : ("company" as const),
+    accountCode: outside ? null : input.accountCode,
+    voucherPrefixIn: outside ? null : input.voucherPrefixIn?.toUpperCase() ?? null,
+    voucherPrefixOut: outside ? null : input.voucherPrefixOut?.toUpperCase() ?? null,
     branchId: input.branchId,
     personId: input.personId,
     bankName: input.bankName,

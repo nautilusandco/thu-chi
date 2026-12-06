@@ -7,6 +7,7 @@ import { api, uploadFile } from "../lib/api.ts";
 import { compressImage } from "../lib/compress.ts";
 import { useConfig } from "../lib/config.tsx";
 import type { DocumentRow, ExpenseDetail } from "../lib/expense-types.ts";
+import type { LedgerSummary } from "../lib/ledger-types.ts";
 import { useCan, useMe } from "../lib/session.tsx";
 import { Button, Card, cx, ErrorText, Loading, PageHeader } from "../ui/index.tsx";
 import { AmountInput, Choice, Field, Select, Switch, TextArea, TextInput } from "../ui/form.tsx";
@@ -91,6 +92,9 @@ export function ExpenseForm() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [suppliers, setSuppliers] = useState<{ id: string; name: string; taxCode: string | null }[]>([]);
+  /** Số dư quỹ ngoài sổ (đã gồm khoản chi này nếu đang sửa) và phần khoản chi này đã trừ vào quỹ. */
+  const [fund, setFund] = useState<{ sourceId: string; balance: number } | null>(null);
+  const [original, setOriginal] = useState<{ sourceId: string | null; deducted: number }>({ sourceId: null, deducted: 0 });
   const cameraRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -126,6 +130,10 @@ export function ExpenseForm() {
           });
           setVersion(e.version);
           setIsDraft(e.submissionStatus === "draft");
+          setOriginal({
+            sourceId: e.moneySourceId,
+            deducted: e.status === "paid" && e.submissionStatus !== "draft" ? e.amountGross : 0,
+          });
           setExistingDocs(d.documents);
         })
         .catch((e: Error) => setLoadError(e.message))
@@ -166,10 +174,33 @@ export function ExpenseForm() {
     return () => clearTimeout(t);
   }, [form.supplierName]);
 
-  // Ngoài sổ chỉ dùng tiền cá nhân.
+  // Ngoài sổ chỉ dùng tiền cá nhân hoặc quỹ ngoài sổ. Quỹ ngoài sổ luôn hiện (chỉ sáng lập có trong danh sách):
+  // chọn nó thì khoản chi tự chuyển sang ngoài sổ.
   const sources = cfg.moneySources.filter(
-    (m) => (m.active || m.id === form.moneySourceId) && (form.onCompanyBooks || m.owner === "personal"),
+    (m) => (m.active || m.id === form.moneySourceId) && (form.onCompanyBooks || m.owner !== "company"),
   );
+  const chosenSource = cfg.moneySources.find((m) => m.id === form.moneySourceId);
+  const offBookFund = chosenSource?.owner === "off_book" ? chosenSource : null;
+  const chooseSource = (sourceId: string) => {
+    const m = cfg.moneySources.find((x) => x.id === sourceId);
+    setForm((f) => ({ ...f, moneySourceId: sourceId, ...(m?.owner === "off_book" ? { onCompanyBooks: false } : {}) }));
+  };
+  useEffect(() => {
+    if (!offBookFund) return;
+    api<LedgerSummary[]>("/ledgers")
+      .then((ls) => {
+        const l = ls.find((x) => x.source.id === offBookFund.id);
+        if (l) setFund({ sourceId: l.source.id, balance: l.balance });
+      })
+      .catch(() => {});
+  }, [offBookFund?.id]);
+  /** Số dư quỹ ngoài sổ sau khi lưu khoản này (âm thì báo đỏ, vẫn cho lưu). */
+  const fundAfter =
+    offBookFund && fund?.sourceId === offBookFund.id
+      ? fund.balance +
+        (original.sourceId === offBookFund.id ? original.deducted : 0) -
+        (form.status === "paid" ? (form.amountGross ?? 0) : 0)
+      : null;
   useEffect(() => {
     if (!form.onCompanyBooks && form.moneySourceId && !sources.some((s) => s.id === form.moneySourceId)) set("moneySourceId", "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -359,12 +390,19 @@ export function ExpenseForm() {
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Nguồn tiền" hint={form.status === "ordered" ? "Sẽ trả từ nguồn nào (tùy chọn)" : undefined}>
-                <Select value={form.moneySourceId} onChange={(e) => set("moneySourceId", e.target.value)}>
+                <Select value={form.moneySourceId} onChange={(e) => chooseSource(e.target.value)}>
                   <option value="">Chọn nguồn tiền</option>
                   {sources.map((m) => (
                     <option key={m.id} value={m.id}>{m.name}</option>
                   ))}
                 </Select>
+                {fundAfter !== null && (
+                  <p className={cx("mt-2 text-caption", fundAfter < 0 ? "font-medium text-negative" : "text-graphite")}>
+                    {fundAfter < 0
+                      ? `Quỹ ngoài sổ sẽ âm ${formatVnd(-fundAfter)} sau khoản này. Nhớ nạp thêm tiền vào quỹ.`
+                      : `Quỹ ngoài sổ còn ${formatVnd(fundAfter)} sau khoản này.`}
+                  </p>
+                )}
               </Field>
               <Field label="Người mua / người chi">
                 <Select value={form.buyerPersonId} onChange={(e) => set("buyerPersonId", e.target.value)}>
@@ -399,7 +437,7 @@ export function ExpenseForm() {
                 description={
                   form.onCompanyBooks
                     ? "Khoản này vào sổ công ty và được kế toán hạch toán."
-                    : "Ngoài sổ: chỉ người sáng lập thấy. Chỉ dùng cho tiền cá nhân không đòi lại; tiền của công ty bắt buộc ghi sổ."
+                    : "Ngoài sổ: chỉ người sáng lập thấy. Chỉ dùng cho tiền cá nhân không đòi lại hoặc quỹ ngoài sổ; tiền của công ty bắt buộc ghi sổ."
                 }
               />
             )}

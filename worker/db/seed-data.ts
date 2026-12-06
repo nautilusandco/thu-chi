@@ -124,8 +124,8 @@ export const branches = [
 export type SeedMoneySource = {
   id: string;
   name: string;
-  kind: "bank" | "cash_fund" | "cash_drawer" | "advance" | "ewallet" | "personal_bank" | "personal_cash";
-  owner: "company" | "personal";
+  kind: "bank" | "cash_fund" | "cash_drawer" | "advance" | "ewallet" | "personal_bank" | "personal_cash" | "off_book_cash";
+  owner: "company" | "personal" | "off_book";
   accountCode: string | null;
   prefixIn?: string;
   prefixOut?: string;
@@ -146,6 +146,7 @@ export const moneySources: SeedMoneySource[] = [
   { id: "ms_toan_cash", name: "Tiền mặt – Nguyễn Hữu Toàn", kind: "personal_cash", owner: "personal", accountCode: null, personId: "p_toan", active: true, sortOrder: 11 },
   { id: "ms_thanh_bank", name: "TK cá nhân – Nguyễn Tuấn Thanh", kind: "personal_bank", owner: "personal", accountCode: null, personId: "p_thanh", active: true, sortOrder: 12 },
   { id: "ms_thanh_cash", name: "Tiền mặt – Nguyễn Tuấn Thanh", kind: "personal_cash", owner: "personal", accountCode: null, personId: "p_thanh", active: true, sortOrder: 13 },
+  { id: "ms_off_book", name: "Quỹ ngoài sổ", kind: "off_book_cash", owner: "off_book", accountCode: null, active: true, sortOrder: 14 },
 ];
 
 export const settings: Record<string, unknown> = {

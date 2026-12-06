@@ -13,7 +13,8 @@ export type SourceKind =
   | "advance"
   | "ewallet"
   | "personal_bank"
-  | "personal_cash";
+  | "personal_cash"
+  | "off_book_cash";
 
 export interface CalcInput {
   date: string;
@@ -23,7 +24,7 @@ export interface CalcInput {
   status: ExpenseStatus;
   onCompanyBooks: boolean;
   category: { defaultDebitAccount: string; fixedAssetEligible: boolean } | null;
-  source: { owner: "company" | "personal"; kind: SourceKind; accountCode: string | null } | null;
+  source: { owner: "company" | "personal" | "off_book"; kind: SourceKind; accountCode: string | null } | null;
   branchId: string | null;
   invoiceStatus: InvoiceStatus;
   noInvoiceReason: string | null;
@@ -36,6 +37,7 @@ export interface CalcInput {
 export type IssueCode =
   | "AMOUNT_INVALID"
   | "OFF_BOOK_COMPANY_SOURCE"
+  | "OFF_BOOK_FUND_ON_BOOKS"
   | "CASH_OVER_THRESHOLD"
   | "MISSING_CATEGORY"
   | "MISSING_BRANCH"
@@ -87,13 +89,13 @@ export function suggestDebit(input: Pick<CalcInput, "onCompanyBooks" | "category
 export function suggestCredit(input: Pick<CalcInput, "onCompanyBooks" | "status" | "source">): string | null {
   if (!input.onCompanyBooks || input.status === "planned") return null;
   if (input.status === "ordered") return "331";
-  if (!input.source) return null;
+  if (!input.source || input.source.owner === "off_book") return null;
   // Tiền cá nhân nhưng ghi sổ công ty: công ty nợ người trả.
   if (input.source.owner === "personal") return "3388";
   return input.source.accountCode;
 }
 
-const CASH_KINDS: ReadonlySet<SourceKind> = new Set(["cash_fund", "cash_drawer", "advance", "personal_cash"]);
+const CASH_KINDS: ReadonlySet<SourceKind> = new Set(["cash_fund", "cash_drawer", "advance", "personal_cash", "off_book_cash"]);
 
 function addDays(iso: string, days: number): string {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -116,7 +118,14 @@ export function calcExpense(input: CalcInput): CalcResult {
     issues.push({
       code: "OFF_BOOK_COMPANY_SOURCE",
       level: "error",
-      message: "Tiền của công ty phải ghi sổ. Chỉ khoản trả bằng tiền cá nhân mới được để ngoài sổ.",
+      message: "Tiền của công ty phải ghi sổ. Chỉ khoản trả bằng tiền cá nhân hoặc quỹ ngoài sổ mới được để ngoài sổ.",
+    });
+  }
+  if (input.onCompanyBooks && input.source?.owner === "off_book") {
+    issues.push({
+      code: "OFF_BOOK_FUND_ON_BOOKS",
+      level: "error",
+      message: "Khoản trả từ quỹ ngoài sổ thì để ngoài sổ. Muốn ghi sổ công ty, chọn nguồn tiền khác.",
     });
   }
   if (!input.onCompanyBooks) {
@@ -124,7 +133,7 @@ export function calcExpense(input: CalcInput): CalcResult {
       code: "OFF_BOOK_REMINDER",
       level: "info",
       message:
-        "Ngoài sổ chỉ dành cho tiền cá nhân không đòi lại. Luật Kế toán cấm lập hai hệ thống sổ cho tiền của công ty.",
+        "Ngoài sổ chỉ dành cho tiền cá nhân không đòi lại hoặc quỹ ngoài sổ. Luật Kế toán cấm lập hai hệ thống sổ cho tiền của công ty.",
     });
   }
   if (

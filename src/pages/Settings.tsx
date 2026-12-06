@@ -134,7 +134,11 @@ function SourceEditor({ row, cfg, onClose }: { row: MoneySource | null; cfg: App
     active: row?.active ?? true,
     version: row?.version,
   });
+  const canOffBook = useCan("view_off_book");
   const personal = PERSONAL_KINDS.includes(f.kind);
+  const offBook = f.kind === "off_book_cash";
+  /** Không thuộc sổ công ty: không có TK, không có số phiếu. */
+  const outside = personal || offBook;
   const cashLike = ["cash_fund", "cash_drawer"].includes(f.kind);
   const bankLike = ["bank", "ewallet", "personal_bank"].includes(f.kind);
   return (
@@ -145,13 +149,20 @@ function SourceEditor({ row, cfg, onClose }: { row: MoneySource | null; cfg: App
     >
       <Field label="Loại" hint={row ? "Không đổi được loại của nguồn đã tạo." : undefined}>
         <Select value={f.kind} onChange={(e) => set("kind", e.target.value as MoneySource["kind"])} disabled={!!row}>
-          {Object.entries(MONEY_SOURCE_KIND_LABEL).map(([v, l]) => (
-            <option key={v} value={v}>{l}</option>
-          ))}
+          {Object.entries(MONEY_SOURCE_KIND_LABEL)
+            .filter(([v]) => canOffBook || v !== "off_book_cash")
+            .map(([v, l]) => (
+              <option key={v} value={v}>{l}</option>
+            ))}
         </Select>
       </Field>
+      {offBook && (
+        <p className="text-caption text-graphite sm:col-span-2">
+          Tiền mặt chung của người sáng lập, không thuộc sổ công ty. Kế toán không thấy. Khoản chi trả từ quỹ này luôn là khoản ngoài sổ.
+        </p>
+      )}
       <Field label="Tên"><TextInput value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="Ví dụ: Két Quán 1, VCB công ty" required /></Field>
-      {!personal && (
+      {!outside && (
         <Field label="TK kế toán" hint="Quỹ, két: 1111 · Ngân hàng, ví: 1121 · Tạm ứng: 141">
           <Select value={f.accountCode} onChange={(e) => set("accountCode", e.target.value)} required>
             <option value="">Chọn TK</option>

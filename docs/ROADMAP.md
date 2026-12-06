@@ -6,7 +6,7 @@ File này theo dõi app đã làm tới đâu và việc gì làm tiếp. **Mỗ
 - Design: [DESIGN.md](DESIGN.md). Deploy: [DEPLOY.md](DEPLOY.md).
 - Bản thật: https://accountant.nautilusco.net · Code: https://github.com/nautilusandco/thu-chi (nhánh `master`).
 
-Cập nhật lần cuối: 05/12/2026, sau bước 1d.
+Cập nhật lần cuối: 06/12/2026, sau S9 (quỹ ngoài sổ).
 
 ---
 
@@ -19,6 +19,7 @@ Cập nhật lần cuối: 05/12/2026, sau bước 1d.
 | Deploy | Cloudflare Workers + D1 + R2, Cloudflare Access (mã email), tên miền accountant.nautilusco.net | — | 05/12/2026 |
 | 1c | Sổ theo từng nguồn tiền, số dư chạy, dòng tự sinh từ khoản chi, phiếu thu/chi ghi tay, số phiếu PT/PC, chuyển tiền | M2, M3, M14 | 05/12/2026 |
 | 1d | Tổng quan quản trị / công ty, tiền của từng người sáng lập, việc cần làm (chờ duyệt, thiếu chứng từ, chờ hóa đơn…), sửa cấu hình (cài đặt, nguồn tiền, danh mục, TK, quán, người, người dùng) | M7, M8, M15, M16, M9 | 05/12/2026 |
+| S9 | Quỹ ngoài sổ chung: một nguồn tiền mặt ngoài sổ (owner `off_book`), không chia theo người sáng lập, kế toán không thấy; khoản chi từ quỹ luôn ngoài sổ; cho chi âm và báo đỏ; chặn chuyển tiền công ty vào quỹ | M16 | 06/12/2026 |
 
 **Chưa làm trong các module đã có:** xuất ZIP chứng từ (M10), in phiếu thu/chi và xuất sổ quỹ Excel/PDF theo TT133 (M2), kiểm kê quỹ (bảng `cash_count` có sẵn, chưa có giao diện), sửa "Phân loại thu chi" (chỉ xem), biểu đồ ở Tổng quan (hiện là bảng số).
 
@@ -38,7 +39,6 @@ Thứ tự gợi ý. Cột "Cần trước" là việc phải xong (hoặc câu 
 | S6 | Doanh thu ngày, két quán | 2 · M12 | Phiếu doanh thu theo quán (tiền mặt → két, chuyển khoản → ngân hàng), tách VAT đầu ra, kiểm đếm két cuối ngày, nhắc két quá hạn mức | Q4, Q5 | Chưa làm |
 | S7 | Tạm ứng nhân viên | 2 · M13 | Cấp tạm ứng, nhân viên chi, quyết toán, cảnh báo tồn lâu / quá hạn mức | Q4 | Chưa làm |
 | S8 | Hạch toán, đối chiếu | 2 · M4, M5 | Đánh dấu đã hạch toán + khóa dòng, mở khóa; đối chiếu nhật ký chi với sổ, ngân hàng với sao kê; xuất Excel cho phần mềm kế toán | — | Chưa làm |
-| S9 | Quỹ ngoài sổ chung | M16 | Một quỹ tiền mặt ngoài sổ dùng chung của sáng lập (cả quỹ ngoài sổ, kể cả số dư đầu; không chia theo người; chi các khoản tiền mặt không hóa đơn; kế toán không thấy). Đã bàn, chưa chốt làm | Chốt với người dùng | Ý tưởng |
 | S10 | Tài sản, CCDC, trả trước | 3 · M6 | Khấu hao TSCĐ, phân bổ 242 / CCDC theo tháng | — | Chưa làm |
 | S11 | Công nợ | 3 · M11 | Nhà cung cấp (331), người trả hộ (3388), tạm ứng (141) | S7 | Chưa làm |
 | S12 | Lãi lỗ, dòng tiền | 3 · M17 | Doanh thu − chi phí theo quán và tháng; dòng tiền vào/ra | S6 | Chưa làm |

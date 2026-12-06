@@ -5,7 +5,7 @@
  * và chứng từ founder_only chỉ người sáng lập thấy, kể cả trong tổng số và file xuất.
  * Mọi truy vấn đọc các bảng này PHẢI đi qua các hàm *Scope bên dưới.
  */
-import { and, eq, inArray, isNull, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, type SQL } from "drizzle-orm";
 import { document, expense, moneySource } from "../db/schema.ts";
 
 export type Role = "founder" | "accountant" | "branch_manager";
@@ -92,8 +92,12 @@ function branchFilter(ids: string[]): SQL {
  * Kế toán cần chọn được "TK cá nhân – X" khi nhập khoản người sáng lập trả hộ (ghi sổ, TK Có 3388).
  * Số dư, số tài khoản và sổ chi tiết của nguồn cá nhân vẫn ẩn (xem moneySourceLedgerScope, redactMoneySource).
  */
-export function moneySourceRefScope(_user: CurrentUser): SQL | undefined {
-  return isNull(moneySource.deletedAt);
+export function moneySourceRefScope(user: CurrentUser): SQL | undefined {
+  return all(
+    isNull(moneySource.deletedAt),
+    // Quỹ ngoài sổ không bao giờ dùng cho khoản ghi sổ: ẩn hẳn, kể cả tên.
+    can(user, "view_off_book") ? undefined : ne(moneySource.owner, "off_book"),
+  );
 }
 
 /** Sổ và số dư của nguồn tiền: người không xem được ngoài sổ chỉ thấy nguồn của công ty. */
@@ -111,11 +115,11 @@ export function documentScope(user: CurrentUser): SQL | undefined {
   );
 }
 
-/** Ẩn thông tin nhạy cảm của nguồn tiền cá nhân với người không được xem sổ quản trị. */
+/** Ẩn thông tin nhạy cảm của nguồn tiền cá nhân / ngoài sổ với người không được xem sổ quản trị. */
 export function redactMoneySource<T extends { owner: string; openingBalance: number; balanceLimit: number | null; bankAccountNo: string | null; note: string | null }>(
   user: CurrentUser,
   m: T,
 ): T {
-  if (can(user, "view_off_book") || m.owner !== "personal") return m;
+  if (can(user, "view_off_book") || m.owner === "company") return m;
   return { ...m, openingBalance: 0, balanceLimit: null, bankAccountNo: null, note: null };
 }

@@ -105,14 +105,15 @@ export const category = sqliteTable("category", {
  * Nguồn tiền: nơi tiền đi ra / đi vào. Thay cho "phương thức thanh toán".
  * Nguồn của công ty (owner = company) chính là các sổ: sổ quỹ, sổ két, sổ ngân hàng, sổ tạm ứng.
  * Nguồn cá nhân (owner = personal) chỉ người sáng lập thấy.
+ * Quỹ ngoài sổ (owner = off_book): tiền mặt chung của người sáng lập, không thuộc sổ công ty, chỉ người sáng lập thấy.
  */
 export const moneySource = sqliteTable("money_source", {
   id: id(),
   name: text("name").notNull(),
   kind: text("kind", {
-    enum: ["bank", "cash_fund", "cash_drawer", "advance", "ewallet", "personal_bank", "personal_cash"],
+    enum: ["bank", "cash_fund", "cash_drawer", "advance", "ewallet", "personal_bank", "personal_cash", "off_book_cash"],
   }).notNull(),
-  owner: text("owner", { enum: ["company", "personal"] }).notNull(),
+  owner: text("owner", { enum: ["company", "personal", "off_book"] }).notNull(),
   /** TK kế toán của nguồn (1121, 1111, 141...). Nguồn cá nhân để trống: ghi sổ thì TK Có = 3388. */
   accountCode: text("account_code"),
   /** Tiền tố số phiếu: PT/PC cho quỹ, két; để trống cho ngân hàng (dùng số UNC / mã giao dịch). */

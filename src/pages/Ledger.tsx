@@ -302,7 +302,7 @@ export function Ledger() {
           <>
             {MONEY_SOURCE_KIND_LABEL[s.kind]}
             {s.accountCode && ` · TK ${s.accountCode}`}
-            {personal && " · Sổ quản trị, chỉ người sáng lập xem."}
+            {(personal || s.owner === "off_book") && " · Sổ quản trị, chỉ người sáng lập xem."}
             {!s.active && " · Nguồn đang tắt, chỉ xem."}
           </>
         }
@@ -375,6 +375,12 @@ export function Ledger() {
           </>
         )}
       </Card>
+
+      {!personal && d.closing < 0 && (
+        <p role="alert" className="mb-8 rounded-lg border border-negative px-5 py-4 text-body-sm font-medium text-negative">
+          Sổ đang âm {formatVnd(-d.closing)}{month ? " vào cuối tháng" : ""}: đã chi nhiều hơn số tiền có. Ghi phiếu thu để nạp thêm.
+        </p>
+      )}
 
       {!s.active && d.rows.length === 0 && (
         <div className="mb-8">

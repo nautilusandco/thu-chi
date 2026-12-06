@@ -230,3 +230,63 @@ describe("Ghi tay và chuyển tiền", () => {
     expect(l.json.closing).toBe(700_000);
   });
 });
+
+describe("Quỹ ngoài sổ", () => {
+  const fundExpense = { ...expenseBase, moneySourceId: "ms_off_book", onCompanyBooks: false, amountGross: 1_000_000, description: "Mặt hàng A" };
+
+  it("10tr ban đầu + nạp 10tr − chi 1tr không hóa đơn = 19tr; sổ công ty không đổi", async () => {
+    openCompanyBooks();
+    raw.exec(`UPDATE money_source SET opening_balance = 10000000 WHERE id = 'ms_off_book'`);
+    const nap = await call(TOAN, "POST", "/ledgers/ms_off_book/entries", {
+      date: "2026-12-01", direction: "in", flowTypeId: "ft_capital", description: "Nạp quỹ", amount: 10_000_000,
+    });
+    expect(nap.status).toBe(201);
+    expect(nap.json.voucherNo).toBeNull();
+    const chi = await call(TOAN, "POST", "/expenses", fundExpense);
+    expect(chi.status).toBe(201);
+
+    const l = await ledger(TOAN, "ms_off_book");
+    expect(l.json.closing).toBe(19_000_000);
+    expect(l.json.outNoInvoice).toBe(1_000_000);
+    expect(live(l.json.rows).every((r: any) => r.counterAccount === null)).toBe(true);
+    const cash = await ledger(TOAN, "ms_cash");
+    expect(cash.json.closing).toBe(1_000_000);
+  });
+
+  it("cho phép chi quá số dư: quỹ âm", async () => {
+    const chi = await call(TOAN, "POST", "/expenses", fundExpense);
+    expect(chi.status).toBe(201);
+    const l = await ledger(TOAN, "ms_off_book");
+    expect(l.json.closing).toBe(-1_000_000);
+  });
+
+  it("khoản chi từ quỹ ngoài sổ không được ghi sổ công ty", async () => {
+    const r = await call(TOAN, "POST", "/expenses", { ...fundExpense, onCompanyBooks: true });
+    expect(r.status).toBe(400);
+  });
+
+  it("kế toán không thấy quỹ, kể cả tên, và không chọn được làm nguồn", async () => {
+    const list = await call(KT, "GET", "/ledgers");
+    expect(list.json.some((l: any) => l.source.id === "ms_off_book")).toBe(false);
+    expect((await ledger(KT, "ms_off_book")).status).toBe(404);
+    const cfg = await call(KT, "GET", "/config");
+    expect(cfg.json.moneySources.some((m: any) => m.id === "ms_off_book")).toBe(false);
+    const r = await call(KT, "POST", "/expenses", { ...expenseBase, moneySourceId: "ms_off_book" });
+    expect(r.status).toBe(400);
+  });
+
+  it("không chuyển tiền công ty sang quỹ ngoài sổ", async () => {
+    openCompanyBooks();
+    const t = await call(TOAN, "POST", "/transfers", { date: "2026-12-01", fromSourceId: "ms_cash", toSourceId: "ms_off_book", amount: 100_000 });
+    expect(t.status).toBe(400);
+  });
+
+  it("tạo quỹ ngoài sổ trong cấu hình: không TK, không chủ", async () => {
+    const r = await call(TOAN, "POST", "/config/money-sources", {
+      kind: "off_book_cash", name: "Quỹ ngoài sổ 2", openingBalance: 5_000_000, active: true, accountCode: "1111", personId: "p_toan",
+    });
+    expect(r.status).toBe(201);
+    const [row] = raw.prepare(`SELECT owner, account_code, person_id FROM money_source WHERE id = ?`).all(r.json.id) as any[];
+    expect(row).toEqual({ owner: "off_book", account_code: null, person_id: null });
+  });
+});
